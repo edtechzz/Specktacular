@@ -20,6 +20,7 @@ h1,h2,h3{line-height:1.15}
 .btn.pri{background:var(--pri);color:#fff}.btn.pink{background:var(--pink);color:#fff}.btn.teal{background:var(--teal);color:#fff}.btn.ghost{background:#fff}.btn.red{background:var(--red);color:#fff}
 .btn.small{padding:6px 12px;font-size:15px;border-radius:12px;box-shadow:0 3px 0 var(--ink);min-height:38px}
 .btn.big{font-size:22px;padding:16px 28px}
+.gbtn{display:inline-flex;align-items:center;gap:12px}.linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:800;color:var(--pri);text-decoration:underline;cursor:pointer}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .center{text-align:center}.muted{color:var(--muted)}
@@ -422,7 +423,7 @@ function writeLocal() { try { localStorage.setItem(STORE, JSON.stringify(S)); } 
 function save() {
   const p = P();
   if (p) p.savedAt = Date.now();
-  if (CLOUD && p && S.sessions[p.id]) { S.dirty[p.id] = 1; schedulePush(); }
+  if (CLOUD && p) { S.dirty[p.id] = 1; schedulePush(); }
   writeLocal();
 }
 let WORDS = [];
@@ -451,61 +452,154 @@ let VIEW = 'home';
 let cur = freshCur();
 function freshCur() { return {q: null, answered: false, round: null, recent: [], practice: false, note: ''}; }
 
-/* ---------------- cloud saving (Supabase) ---------------- */
+/* ---------------- cloud saving + Google sign-in (Supabase) ---------------- */
 const CLOUD = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
-async function rpc(fn, args) {
-  const r = await fetch(SUPABASE_URL.replace(/\/+$/, '') + '/rest/v1/rpc/' + fn, {
+const SB = SUPABASE_URL.replace(/\/+$/, '');
+const AUTH_KEY = 'specktacular_auth';
+let AUTH = null, ME = null, refreshing = null;
+try { AUTH = JSON.parse(localStorage.getItem(AUTH_KEY)) || null; } catch (e) {}
+function jwtClaims(t) {
+  try { const b = atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0)))); } catch (e) { return {}; }
+}
+function setAuth(a) {
+  if (a && a.access_token) {
+    const c = jwtClaims(a.access_token), m = c.user_metadata || {};
+    AUTH = {access_token: a.access_token, refresh_token: a.refresh_token, expires_at: c.exp || Math.floor(Date.now() / 1000) + (+a.expires_in || 3600),
+      uid: c.sub, email: c.email || m.email || '', given: String(m.full_name || m.name || '').trim().split(/\s+/)[0] || ''};
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)); } catch (e) {}
+  } else { AUTH = null; try { localStorage.removeItem(AUTH_KEY); } catch (e) {} }
+}
+// Picks up the sign-in that Supabase sends back in the address (#access_token=...). Returns an error message, if any.
+function readAuthRedirect() {
+  const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
+  const err = h.get('error_description') || q.get('error_description');
+  if (h.get('access_token')) setAuth({access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: h.get('expires_in')});
+  if (h.get('access_token') || err) history.replaceState(null, '', location.pathname);
+  return err || '';
+}
+function signIn(after) {
+  try { if (after) sessionStorage.setItem('spk_after', after); } catch (e) {}
+  location.href = SB + '/auth/v1/authorize?provider=google&prompt=select_account&redirect_to=' + encodeURIComponent(location.origin + location.pathname);
+}
+// A valid access token, refreshed when it is about to run out (needs the internet).
+async function accessToken(force) {
+  if (!AUTH) return null;
+  if (!force && AUTH.expires_at - 60 > Date.now() / 1000) return AUTH.access_token;
+  if (!refreshing) refreshing = (async () => {
+    try {
+      const r = await fetch(SB + '/auth/v1/token?grant_type=refresh_token', {method: 'POST', headers: {apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json'}, body: JSON.stringify({refresh_token: AUTH.refresh_token})});
+      if (r.ok) setAuth(await r.json());
+      else if (r.status >= 400 && r.status < 500) setAuth(null);
+      else throw Object.assign(new Error('Server error ' + r.status), {code: 'HTTP'});
+    } finally { refreshing = null; }
+  })();
+  await refreshing;
+  return AUTH ? AUTH.access_token : null;
+}
+async function rpc(fn, args, retried) {
+  const tok = await accessToken();
+  // Older 'anon' keys (eyJ...) also go in the Authorization header when nobody is signed in.
+  const bearer = tok || (/^eyJ/.test(SUPABASE_ANON_KEY) ? SUPABASE_ANON_KEY : null);
+  const r = await fetch(SB + '/rest/v1/rpc/' + fn, {
     method: 'POST',
-    // Older 'anon' keys (eyJ...) also go in the Authorization header; newer 'sb_publishable_' keys only go in apikey.
-    headers: Object.assign({apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json'}, /^eyJ/.test(SUPABASE_ANON_KEY) ? {Authorization: 'Bearer ' + SUPABASE_ANON_KEY} : {}),
+    headers: Object.assign({apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json'}, bearer ? {Authorization: 'Bearer ' + bearer} : {}),
     body: JSON.stringify(args || {})
   });
-  if (!r.ok) { const e = new Error('Server error ' + r.status); e.code = 'HTTP'; e.detail = await r.text().catch(() => ''); console.warn(fn, e.detail); throw e; }
+  if (r.status === 401 && tok && !retried) { await accessToken(true); return rpc(fn, args, true); }
+  if (!r.ok) {
+    const e = new Error('Server error ' + r.status); e.detail = await r.text().catch(() => ''); console.warn(fn, e.detail);
+    e.code = (r.status === 401 || r.status === 403) && /permission denied|JWT/i.test(e.detail) ? 'NOT_SIGNED_IN' : 'HTTP';
+    throw e;
+  }
   const j = await r.json();
   if (j && j.error) { const e = new Error(j.error); e.code = j.error; throw e; }
   return j;
 }
 function withTimeout(promise, ms) { return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), {code: 'TIMEOUT'})), ms))]); }
 function netMsg(e) {
+  if (e && e.code === 'NOT_SIGNED_IN') return 'Please sign in with Google again.';
   if (e && (e.code === 'HTTP' || e.code === 'TIMEOUT' || e instanceof TypeError)) return "Can't reach the server. Check the internet connection and try again.";
   return 'Something went wrong: ' + (e && e.message);
 }
 let syncStatus = CLOUD ? 'saved' : 'local', pushTimer = null, pushing = false;
 const SYNC_LABEL = {saved: ['☁️ Saved', 'Your progress is saved online.'], saving: ['⏳ Saving', 'Saving your progress online…'],
   offline: ['📴 Offline', "No internet right now. Progress is saved on this device and will upload when you're back online."],
+  signin: ['🔑 Not uploaded', 'Your sign-in has run out. Progress is kept on this device and uploads when you sign in with Google again (refresh the page).'],
   local: ['💾 This device', 'Progress is saved in this browser only.']};
 function syncChip() { const [t, title] = SYNC_LABEL[syncStatus]; return `<span class="chip" id="sync" title="${title}">${t}</span>`; }
 function setSync(s) { syncStatus = s; const el = $('#sync'); if (el) el.outerHTML = syncChip(); }
 function schedulePush(delay = 700) { if (!CLOUD) return; clearTimeout(pushTimer); pushTimer = setTimeout(pushDirty, delay); }
 async function pushDirty() {
   if (!CLOUD || pushing) return;
-  Object.keys(S.dirty).forEach(id => { if (!S.sessions[id] || !S.profiles[id]) delete S.dirty[id]; });
+  Object.keys(S.dirty).forEach(id => { if (!S.profiles[id]) delete S.dirty[id]; });
   const ids = Object.keys(S.dirty);
   if (!ids.length) { if (syncStatus !== 'saved') setSync('saved'); return; }
+  if (!AUTH) { setSync('signin'); return; }
   pushing = true; setSync('saving');
-  let failed = false;
+  let failed = false, signin = false;
   for (const id of ids) {
     const sent = S.profiles[id].savedAt;
     try {
-      await withTimeout(rpc('spk_save', {p_id: id, p_token: S.sessions[id], p_data: S.profiles[id]}), 15000);
+      await withTimeout(rpc('spk_save', {p_data: S.profiles[id]}), 15000);
       if (S.profiles[id] && S.profiles[id].savedAt === sent) delete S.dirty[id];
     } catch (e) {
-      if (e.code === 'BAD_TOKEN') {
+      if (e.code === 'NO_PLAYER') {
         const nm = S.profiles[id] ? S.profiles[id].name : 'This player';
         const wasCurrent = S.current === id;
-        forgetPlayer(id);
+        forgetPlayer(id); if (ME) ME.player = null;
         alert(`${nm} isn't on the server any more (your teacher may have removed this player).`);
         if (wasCurrent) go('home');
-      } else failed = true;
+      } else if (e.code === 'NOT_SIGNED_IN' || !AUTH) signin = true;
+      else failed = true;
     }
   }
   pushing = false; writeLocal();
-  if (failed) { setSync('offline'); schedulePush(20000); }
+  if (signin) setSync('signin');
+  else if (failed) { setSync('offline'); schedulePush(20000); }
   else if (Object.keys(S.dirty).length) schedulePush(300);
   else setSync('saved');
 }
-function forgetPlayer(id) { delete S.sessions[id]; delete S.profiles[id]; delete S.dirty[id]; if (S.current === id) S.current = null; writeLocal(); }
+function forgetPlayer(id) { delete S.profiles[id]; delete S.dirty[id]; if (S.current === id) S.current = null; writeLocal(); }
 window.addEventListener('online', () => schedulePush(100));
+
+// After Google sign-in: find out who this is, load their player (or show "new player"), and open the right screen.
+async function startSession(after) {
+  if (S.owner !== AUTH.uid) { S.profiles = {}; S.dirty = {}; S.current = null; S.owner = AUTH.uid; writeLocal(); }
+  VIEW = 'loading';
+  $('#app').innerHTML = '<div class="wrap"><div class="card center" style="margin-top:60px"><div style="font-size:60px">🫧</div><h2>Loading your speck…</h2></div></div>';
+  try { ME = await withTimeout(rpc('spk_me'), 12000); }
+  catch (e) {
+    if (e.code === 'NOT_SIGNED_IN' || !AUTH) { setAuth(null); ME = null; render(); return; }
+    // No internet: carry on with the copy saved on this device.
+    ME = null; const id = Object.keys(S.profiles)[0];
+    if (id) { S.current = id; syncStatus = 'offline'; go('game'); schedulePush(20000); }
+    else { render(); const m = $('#homeMsg'); if (m) m.textContent = netMsg(e); }
+    return;
+  }
+  if (ME.player) {
+    const id = ME.player.id, local = S.profiles[id], remote = normalize(ME.player.data, id);
+    remote.name = ME.player.name;
+    const keep = local && S.dirty[id] && (local.savedAt || 0) > remote.savedAt ? local : remote;
+    if (keep === remote) delete S.dirty[id];
+    S.profiles = {[id]: keep}; S.current = id;
+  } else { S.profiles = {}; S.dirty = {}; S.current = null; }
+  writeLocal();
+  syncStatus = S.current && S.dirty[S.current] ? 'saving' : 'saved';
+  if (after === 'teacher') { go(S.current ? 'game' : 'home'); teacherGate(); return; }
+  go(S.current ? 'game' : 'home');
+  if (S.current && S.dirty[S.current]) schedulePush(100);
+}
+async function signOut() {
+  const p = P();
+  if (p && S.dirty[p.id] && AUTH) await pushDirty();
+  if (p && S.dirty[p.id] && !confirm("Some of your latest progress hasn't uploaded yet. If you sign out now, it will be lost.\n\nSign out anyway?")) return;
+  if (AUTH) fetch(SB + '/auth/v1/logout', {method: 'POST', headers: {apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + AUTH.access_token}}).catch(() => {});
+  setAuth(null); ME = null; lockTeacher();
+  S.profiles = {}; S.dirty = {}; S.current = null; S.owner = null; writeLocal();
+  cur = freshCur(); syncStatus = 'saved'; go('home');
+}
+const GOOGLE_G = '<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
+function googleBtn(label, after) { return `<button class="btn ghost big gbtn" onclick="signIn('${after || ''}')">${GOOGLE_G}<span>${label}</span></button>`; }
 
 /* ---------------- helpers ---------------- */
 const $ = s => document.querySelector(s);
@@ -900,48 +994,83 @@ function go(v) { VIEW = v; closeModal(); render(); window.scrollTo(0, 0); }
 function render() {
   const p = P();
   if (VIEW !== 'home' && VIEW !== 'hof' && VIEW !== 'teacher' && !p) VIEW = 'home';
-  ({home: renderHome, game: renderGame, words: renderWords, wardrobe: renderWardrobe, hof: renderHof, teacher: renderTeacher})[VIEW]();
+  ({loading: () => {}, home: renderHome, game: renderGame, words: renderWords, wardrobe: renderWardrobe, hof: renderHof, teacher: renderTeacher})[VIEW]();
 }
 
 /* ---------- home ---------- */
-let newColor = BODY_COLORS[0], busy = false;
-function homePlayers() { return Object.values(S.profiles).filter(p => !CLOUD || S.sessions[p.id]).sort((a, b) => a.name.localeCompare(b.name)); }
-function renderHome() {
-  const ps = homePlayers();
-  $('#app').innerHTML = `<div class="wrap">
-    <div class="center">${logoHTML()}<p style="font-size:20px;font-weight:800;margin:0 0 18px">Grow from a tiny speck into a vocabulary legend!</p></div>
-    <div class="game home-grid">
-      <div class="card">
-        <h2 style="margin-top:0">👋 Who's playing?</h2>
-        ${ps.length ? `<div class="profiles">${ps.map(p => `<div class="pcard-wrap"><button class="pcard" onclick="choose('${p.id}')">${charSVG(lookOf(p), p.done ? 6 : p.level, 'mini', p.level === 1 && !p.done ? .45 : 0)}${esc(p.name)}<small>${p.done ? '🏆 Hall of Famer' : 'Level ' + p.level + ' · ' + LEVEL_NAMES[p.level]}</small></button>${CLOUD ? `<button class="pc-x" title="Remove from this device" aria-label="Remove ${esc(p.name)} from this device" onclick="removeFromDevice('${p.id}')">✕</button>` : ''}</div>`).join('')}</div>`
-          : `<p class="muted">${CLOUD ? 'No players on this device yet. Make a new player, or log in below.' : 'No players yet. Create your speck on the right!'}</p>`}
-        ${CLOUD ? `<h3 style="margin:18px 0 6px">🔑 Already playing on another device?</h3>
-          <div class="row"><input id="loginName" class="inp" maxlength="24" placeholder="Your player name" autocomplete="off" style="flex:2 1 150px;width:auto">
-          <input id="loginPin" class="inp" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" autocomplete="off" style="flex:1 1 80px;width:auto">
-          <button class="btn teal" onclick="loginPlayer()">Log in</button></div><p id="loginMsg" class="msg"></p>` : ''}
-      </div>
-      <div class="card">
-        <h2 style="margin-top:0">✨ New player</h2>
-        <label for="newName"><b>Your name</b></label>
-        <input id="newName" class="inp" maxlength="24" placeholder="Type your name" autocomplete="off" style="margin:6px 0 14px">
-        ${CLOUD ? `<label for="newPin"><b>Make up a 4-digit secret PIN</b></label>
-        <input id="newPin" class="inp" type="password" inputmode="numeric" maxlength="4" placeholder="4 numbers only you know" autocomplete="off" style="margin:6px 0 4px;max-width:260px;display:block">
-        <p class="muted" style="font-size:14px;margin:0 0 14px">You'll need your name and PIN to play on another device. If you forget it, your teacher can give you a new one.</p>` : ''}
+let newColor = BODY_COLORS[0], busy = false, signInError = '';
+function homePlayers() { return Object.values(S.profiles).sort((a, b) => a.name.localeCompare(b.name)); }
+function homeFooter() {
+  return `<div class="row" style="justify-content:center;margin-top:20px">
+      <button class="btn ghost" onclick="go('hof')">🏆 Hall of Fame</button>
+      <button class="btn ghost" onclick="teacherGate()">🍎 Teacher</button>
+    </div>`;
+}
+function newPlayerCard(title, defName) {
+  return `<div class="card">
+        <h2 style="margin-top:0">${title}</h2>
+        <label for="newName"><b>Your player name</b></label>
+        <input id="newName" class="inp" maxlength="24" placeholder="Type your name" autocomplete="off" value="${esc(defName || '')}" style="margin:6px 0 14px">
         <b>Pick your speck colour</b>
         <div class="row" style="margin:8px 0 16px">${BODY_COLORS.map(c => `<button class="sw ${c === newColor ? 'on' : ''}" data-c="${c}" style="background:${c}" aria-label="Colour ${c}" onclick="pickColor('${c}')"></button>`).join('')}</div>
         <div class="row" style="align-items:flex-end"><div id="newPreview" style="width:110px;height:110px;background:#f4f2fa;border-radius:16px;border:2px solid var(--ink)">${previewSpeck()}</div>
         <button class="btn pri big" onclick="createProfile()">Start as a Speck! →</button></div>
         <p id="homeMsg" class="msg"></p>
-      </div>
-    </div>
-    <div class="row" style="justify-content:center;margin-top:20px">
-      <button class="btn ghost" onclick="go('hof')">🏆 Hall of Fame</button>
-      <button class="btn ghost" onclick="teacherGate()">🍎 Teacher</button>
-    </div>
-    <p class="center muted" style="font-size:14px">${CLOUD ? '☁️ Progress is saved online, so you can carry on from any device.' : '💾 Progress is saved in this browser only.'}</p>
-  </div>`;
+      </div>`;
+}
+function renderHome() {
   const onEnter = (sel, fn) => { const el = $(sel); if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') fn(); }); };
-  onEnter('#newName', createProfile); onEnter('#newPin', createProfile); onEnter('#loginName', loginPlayer); onEnter('#loginPin', loginPlayer);
+  const head = `<div class="center">${logoHTML()}<p style="font-size:20px;font-weight:800;margin:0 0 18px">Grow from a tiny speck into a vocabulary legend!</p></div>`;
+  if (CLOUD && !AUTH) {
+    $('#app').innerHTML = `<div class="wrap">${head}
+      <div class="card center" style="max-width:520px;margin:0 auto">
+        <h2 style="margin-top:0">👋 Sign in to play</h2>
+        <p>Use your Google account. Your speck is saved online, so you can carry on from any device.</p>
+        ${googleBtn('Sign in with Google')}
+        <p id="homeMsg" class="msg">${esc(signInError)}</p>
+        <p class="muted" style="font-size:14px;margin-bottom:0">On a shared computer, remember to <b>sign out</b> when you finish.</p>
+      </div>${homeFooter()}</div>`;
+    return;
+  }
+  if (CLOUD) {
+    const p = P();
+    const who = `<p class="center muted" style="font-size:15px">Signed in as <b>${esc(AUTH.email)}</b> · <button class="linkbtn" onclick="signOut()">Sign out</button></p>`;
+    if (p) {
+      $('#app').innerHTML = `<div class="wrap">${head}
+        <div class="card center" style="max-width:420px;margin:0 auto">${charSVG(lookOf(p), p.done ? 6 : p.level, 'mini', p.level === 1 && !p.done ? .45 : 0).replace('<svg', '<svg width="150" height="150"')}
+          <h2 style="margin:6px 0">${esc(p.name)}</h2><p style="margin-top:0">${p.done ? '🏆 Hall of Famer' : 'Level ' + p.level + ' · ' + LEVEL_NAMES[p.level]}</p>
+          <button class="btn pri big" onclick="go('game')">Play →</button></div>
+        ${who}${homeFooter()}</div>`;
+      return;
+    }
+    $('#app').innerHTML = `<div class="wrap">${head}
+      <div class="game home-grid">
+        ${newPlayerCard('✨ Make your speck', AUTH.given)}
+        <div class="card">
+          <h2 style="margin-top:0">🔑 Played before?</h2>
+          <p style="font-size:15px">If you made a speck with a name and 4-digit PIN before Google sign-in, type them here to bring it into your Google account. You only do this once.</p>
+          <input id="oldName" class="inp" maxlength="24" placeholder="Old player name" autocomplete="off" style="margin-bottom:8px">
+          <div class="row"><input id="oldPin" class="inp" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" autocomplete="off" style="flex:1 1 80px;width:auto">
+          <button class="btn teal" onclick="claimPlayer()">Bring it over</button></div>
+          <p id="claimMsg" class="msg"></p>
+        </div>
+      </div>${who}${homeFooter()}</div>`;
+    onEnter('#newName', createProfile); onEnter('#oldPin', claimPlayer);
+    return;
+  }
+  const ps = homePlayers();
+  $('#app').innerHTML = `<div class="wrap">${head}
+    <div class="game home-grid">
+      <div class="card">
+        <h2 style="margin-top:0">👋 Who's playing?</h2>
+        ${ps.length ? `<div class="profiles">${ps.map(p => `<div class="pcard-wrap"><button class="pcard" onclick="choose('${p.id}')">${charSVG(lookOf(p), p.done ? 6 : p.level, 'mini', p.level === 1 && !p.done ? .45 : 0)}${esc(p.name)}<small>${p.done ? '🏆 Hall of Famer' : 'Level ' + p.level + ' · ' + LEVEL_NAMES[p.level]}</small></button></div>`).join('')}</div>`
+          : '<p class="muted">No players yet. Create your speck on the right!</p>'}
+      </div>
+      ${newPlayerCard('✨ New player')}
+    </div>${homeFooter()}
+    <p class="center muted" style="font-size:14px">💾 Progress is saved in this browser only.</p>
+  </div>`;
+  onEnter('#newName', createProfile);
 }
 function previewSpeck() { return charSVG({color: newColor, f: {}, a: {}}, 1, 'mini', .45).replace('<svg', '<svg width="110" height="110"'); }
 function pickColor(c) { newColor = c; document.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', b.dataset.c === c)); $('#newPreview').innerHTML = previewSpeck(); }
@@ -958,15 +1087,16 @@ async function createProfile() {
   if (!name) { msg.textContent = 'Type your name first.'; return; }
   const p = newProfile(name, newColor);
   if (CLOUD) {
-    const pin = ($('#newPin').value || '').trim();
-    if (!/^\d{4}$/.test(pin)) { msg.textContent = 'Your PIN must be exactly 4 numbers.'; return; }
     busy = true; msg.textContent = 'Creating your speck…';
     try {
-      const r = await withTimeout(rpc('spk_signup', {p_name: name, p_pin: pin, p_data: p}), 15000);
-      p.id = r.id; S.profiles[p.id] = p; S.sessions[p.id] = r.token;
+      const r = await withTimeout(rpc('spk_create_player', {p_name: name, p_data: p}), 15000);
+      p.id = r.id; S.profiles = {[p.id]: p}; S.dirty = {};
+      if (ME) ME.player = {id: p.id, name};
     } catch (e) {
       busy = false;
-      msg.textContent = e.code === 'NAME_TAKEN' ? `Someone is already called "${name}". If that's you, log in on the left. Otherwise add your class or initial, e.g. "${name} 1A".` : netMsg(e);
+      if (e.code === 'HAS_PLAYER') { startSession(); return; }
+      if (e.code === 'NOT_SIGNED_IN') { setAuth(null); signInError = 'Please sign in again.'; renderHome(); return; }
+      msg.textContent = e.code === 'NAME_TAKEN' ? `Someone is already called "${name}". Add your class or initial, e.g. "${name} 1A".` : netMsg(e);
       return;
     }
     busy = false;
@@ -977,51 +1107,27 @@ async function createProfile() {
   S.current = p.id; save(); cur = freshCur(); VIEW = 'game'; render();
   welcomeModal(p);
 }
-async function loginPlayer() {
+// Brings a speck made with the old name + PIN login into this Google account.
+async function claimPlayer() {
   if (busy) return;
-  const name = ($('#loginName').value || '').trim(), pin = ($('#loginPin').value || '').trim(), msg = $('#loginMsg');
-  if (!name || !/^\d{4}$/.test(pin)) { msg.textContent = 'Type your player name and your 4-digit PIN.'; return; }
-  busy = true; msg.textContent = 'Logging in…';
+  const name = ($('#oldName').value || '').trim(), pin = ($('#oldPin').value || '').trim(), msg = $('#claimMsg');
+  if (!name || !/^\d{4}$/.test(pin)) { msg.textContent = 'Type your old player name and 4-digit PIN.'; return; }
+  busy = true; msg.textContent = 'Looking for your speck…';
   try {
-    const r = await withTimeout(rpc('spk_login', {p_name: name, p_pin: pin}), 15000);
-    const local = S.profiles[r.id], remote = normalize(r.data, r.id);
-    S.profiles[r.id] = (local && S.dirty[r.id] && (local.savedAt || 0) > remote.savedAt) ? local : remote;
-    S.sessions[r.id] = r.token;
-    busy = false; writeLocal();
-    choose(r.id);
+    const r = await withTimeout(rpc('spk_claim_player', {p_name: name, p_pin: pin}), 15000);
+    busy = false;
+    const p = normalize(r.data, r.id); p.name = r.name;
+    S.profiles = {[p.id]: p}; S.dirty = {}; S.current = p.id; writeLocal();
+    if (ME) ME.player = {id: p.id, name: p.name};
+    cur = freshCur(); go('game');
   } catch (e) {
     busy = false;
-    msg.textContent = {NO_SUCH_PLAYER: 'No player with that name. Check the spelling, or make a new player.', BAD_PIN: "That PIN isn't right. Try again, or ask your teacher for a new one.", LOCKED: 'Too many wrong tries. Wait 5 minutes, or ask your teacher.'}[e.code] || netMsg(e);
+    if (e.code === 'HAS_PLAYER') { startSession(); return; }
+    msg.textContent = {NO_SUCH_PLAYER: 'No old player with that name (or it has already been brought over). Check the spelling.', BAD_PIN: "That PIN isn't right. Try again.", LOCKED: 'Too many wrong tries. Wait 5 minutes.'}[e.code] || netMsg(e);
   }
 }
-async function choose(id) {
-  S.current = id; writeLocal(); cur = freshCur();
-  if (CLOUD && S.sessions[id]) {
-    VIEW = 'game';
-    $('#app').innerHTML = '<div class="wrap"><div class="card center" style="margin-top:60px"><div style="font-size:60px">🫧</div><h2>Loading your speck…</h2></div></div>';
-    try {
-      const r = await withTimeout(rpc('spk_load', {p_id: id, p_token: S.sessions[id]}), 8000);
-      const local = S.profiles[id], remote = normalize(r.data, id);
-      if (!local || remote.savedAt > (local.savedAt || 0)) { S.profiles[id] = remote; delete S.dirty[id]; writeLocal(); }
-      syncStatus = S.dirty[id] ? 'saving' : 'saved';
-    } catch (e) {
-      if (e.code === 'BAD_TOKEN') { const nm = S.profiles[id] ? S.profiles[id].name : 'This player'; forgetPlayer(id); alert(`${nm} isn't on the server any more (your teacher may have removed this player).`); go('home'); return; }
-      syncStatus = 'offline';
-    }
-    if (S.current !== id) return;
-  }
-  go('game');
-  if (S.dirty[id]) schedulePush(100);
-}
-async function removeFromDevice(id) {
-  const p = S.profiles[id];
-  if (!p) return;
-  if (S.dirty[id]) await pushDirty();
-  const warn = S.dirty[id] ? `\n\n⚠️ Some of ${p.name}'s latest progress hasn't uploaded yet (no internet). Removing now will lose it.` : '';
-  if (!confirm(`Remove ${p.name} from this device?\n\nTheir progress stays saved online. They can log in again with their name and PIN.${warn}`)) return;
-  forgetPlayer(id); renderHome();
-}
-function switchPlayer() { S.current = null; writeLocal(); cur = freshCur(); go('home'); if (CLOUD) schedulePush(100); }
+function choose(id) { S.current = id; writeLocal(); cur = freshCur(); go('game'); }
+function switchPlayer() { if (CLOUD) { signOut(); return; } S.current = null; writeLocal(); cur = freshCur(); go('home'); }
 
 /* ---------- game hub ---------- */
 function progressInfo(p) {
@@ -1045,7 +1151,7 @@ function topbarHTML(p) {
       <button class="btn small ghost" onclick="go('wardrobe')">👕 Wardrobe</button>
       <button class="btn small ghost" onclick="go('words')">📖 My Words</button>
       <button class="btn small ghost" onclick="go('hof')">🏆 Hall of Fame</button>
-      <button class="btn small ghost" onclick="switchPlayer()">👋 Switch</button>
+      <button class="btn small ghost" onclick="switchPlayer()">${CLOUD ? '🚪 Sign out' : '👋 Switch'}</button>
     </div></div>`;
 }
 function updateTop() { const p = P(), t = $('#topbar'); if (p && t) t.outerHTML = topbarHTML(p); }
@@ -1383,9 +1489,25 @@ function renderHof(fetched) {
 }
 
 /* ---------- teacher ---------- */
-let teacherOK = false, teacherPin = null, TSTUD = null, tTab = 'students', listCheck = '';
-function teacherGate() {
+let teacherOK = false, TSTUD = null, tTab = 'students', listCheck = '';
+async function teacherGate() {
   if (teacherOK) { go('teacher'); return; }
+  if (CLOUD) {
+    if (!AUTH) {
+      showModal(`<div class="center"><h2>🍎 Teacher area</h2><p>Sign in with your teacher Google account.</p>${googleBtn('Sign in with Google', 'teacher')}
+        <p><button class="btn ghost" onclick="closeModal()">Cancel</button></p></div>`);
+      return;
+    }
+    if (!ME) {
+      showModal('<div class="center"><h2>🍎 Teacher area</h2><p>Checking your account…</p></div>');
+      try { ME = await withTimeout(rpc('spk_me'), 12000); } catch (e) { showModal(`<div class="center"><h2>🍎 Teacher area</h2><p class="msg">${esc(netMsg(e))}</p><button class="btn ghost" onclick="closeModal()">OK</button></div>`); return; }
+    }
+    if (ME.teacher) { teacherOK = true; TSTUD = null; go('teacher'); return; }
+    showModal(`<div class="center"><h2>🍎 Teacher area</h2><p>You're signed in as <b>${esc(AUTH.email)}</b>, which isn't a teacher account.</p>
+      <p style="font-size:15px">To use the teacher area, sign out and sign in with your teacher Google account. (Teachers are added in <code>supabase-setup.sql</code> or by another teacher.)</p>
+      <div class="row" style="justify-content:center"><button class="btn pri" onclick="signOut()">Sign out</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div></div>`);
+    return;
+  }
   showModal(`<h2>🍎 Teacher area</h2><p class="center">Enter the teacher PIN.</p>
     <input id="pin" class="inp" type="password" maxlength="60" style="max-width:260px;display:block;margin:0 auto" autocomplete="off">
     <p id="pinMsg" class="center msg"></p>
@@ -1394,28 +1516,25 @@ function teacherGate() {
 }
 async function checkPin() {
   const v = $('#pin').value, msg = $('#pinMsg');
-  if (!CLOUD) { if (v === S.settings.pin) { teacherOK = true; go('teacher'); } else msg.textContent = 'That PIN is not right.'; return; }
-  msg.textContent = 'Checking…';
-  try {
-    await withTimeout(rpc('spk_teacher_login', {p_pin: v}), 15000);
-    teacherOK = true; teacherPin = v; TSTUD = null; go('teacher');
-  } catch (e) {
-    msg.textContent = {BAD_PIN: 'That PIN is not right.', LOCKED: 'Too many wrong tries. Wait 10 minutes and try again.', NOT_SET_UP: 'The database is not set up yet. Run supabase-setup.sql in Supabase first.'}[e.code] || netMsg(e);
-  }
+  if (v === S.settings.pin) { teacherOK = true; go('teacher'); } else msg.textContent = 'That PIN is not right.';
 }
-function lockTeacher() { teacherOK = false; teacherPin = null; TSTUD = null; }
+function lockTeacher() { teacherOK = false; TSTUD = null; }
 async function tRpc(fn, args) {
-  try { return await withTimeout(rpc(fn, Object.assign({p_pin: teacherPin}, args || {})), 20000); }
+  try { return await withTimeout(rpc(fn, args || {}), 20000); }
   catch (e) {
-    if (e.code === 'BAD_PIN' || e.code === 'LOCKED') { lockTeacher(); alert('Please enter the teacher PIN again.'); go(P() ? 'game' : 'home'); }
+    if (e.code === 'NOT_TEACHER' || e.code === 'NOT_SIGNED_IN') {
+      lockTeacher(); if (e.code === 'NOT_SIGNED_IN') setAuth(null);
+      alert(e.code === 'NOT_TEACHER' ? "This Google account isn't on the teacher list any more." : 'Please sign in with Google again.');
+      go(P() ? 'game' : 'home');
+    }
     throw e;
   }
 }
-function tFail(e) { if (!(e && (e.code === 'BAD_PIN' || e.code === 'LOCKED'))) alert(netMsg(e)); }
+function tFail(e) { if (!(e && (e.code === 'NOT_TEACHER' || e.code === 'NOT_SIGNED_IN'))) alert(netMsg(e)); }
 async function loadStudents() {
   try {
     const r = await tRpc('spk_teacher_students');
-    TSTUD = (r.students || []).map(s => Object.assign(normalize(s.data, s.id), {name: s.name, _updated: s.updated_at, _locked: !!s.locked}));
+    TSTUD = (r.students || []).map(s => Object.assign(normalize(s.data, s.id), {name: s.name, _updated: s.updated_at, _email: s.email || '', _old: !s.linked}));
   } catch (e) { TSTUD = []; tFail(e); }
   if (VIEW === 'teacher' && teacherOK) renderTeacher();
 }
@@ -1424,7 +1543,7 @@ function getStudent(id) { return CLOUD ? (TSTUD || []).find(p => p.id === id) : 
 // Saves a student changed by the teacher (reset / test-mode jump).
 async function putStudent(p) {
   p.savedAt = Date.now();
-  const clean = Object.assign({}, p); delete clean._updated; delete clean._locked;
+  const clean = Object.assign({}, p); delete clean._updated; delete clean._email; delete clean._old;
   if (CLOUD) {
     await tRpc('spk_teacher_update_student', {p_id: p.id, p_data: clean});
     p._updated = new Date().toISOString();
@@ -1456,10 +1575,10 @@ function renderTeacher() {
       const ps = teacherStudents();
       body = (CLOUD ? `<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${ps.length} student(s)</b><button class="btn small ghost" onclick="TSTUD=null;renderTeacher()">🔄 Refresh</button></div>` : '') +
         (ps.length ? `<div style="overflow-x:auto"><table class="tbl"><tr><th>Student</th><th>Level</th><th>Progress</th><th>Answered</th><th>Mastered</th><th>Last played</th><th>Actions</th><th>Test mode: jump to</th></tr>
-        ${ps.map(p => `<tr><td><b>${esc(p.name)}</b>${p._locked ? ' 🔒' : ''}</td><td>${p.done ? 'Legend' : p.level + ' · ' + LEVEL_NAMES[p.level]}</td><td>${profSummary(p)}</td><td>${p.answered || 0}</td><td>${masteredCount(p)}</td><td>${lastPlayed(p)}</td>
-          <td><div class="row"><button class="btn small ghost" onclick="resetStudent('${p.id}')">Reset</button>${CLOUD ? `<button class="btn small ghost" onclick="setStudentPin('${p.id}')">New PIN</button>` : ''}<button class="btn small red" onclick="deleteStudent('${p.id}')">Delete</button></div></td>
+        ${ps.map(p => `<tr><td><b>${esc(p.name)}</b>${p._email ? `<br><small class="muted">${esc(p._email)}</small>` : p._old ? '<br><small class="muted">old PIN player, not signed in with Google yet</small>' : ''}</td><td>${p.done ? 'Legend' : p.level + ' · ' + LEVEL_NAMES[p.level]}</td><td>${profSummary(p)}</td><td>${p.answered || 0}</td><td>${masteredCount(p)}</td><td>${lastPlayed(p)}</td>
+          <td><div class="row"><button class="btn small ghost" onclick="resetStudent('${p.id}')">Reset</button><button class="btn small red" onclick="deleteStudent('${p.id}')">Delete</button></div></td>
           <td><select class="inp" style="padding:6px;font-size:15px;width:auto" onchange="if(this.value)jumpTo('${p.id}',+this.value)"><option value="">Level…</option>${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n} · ${LEVEL_NAMES[n]}</option>`).join('')}</select></td></tr>`).join('')}</table></div>
-        <p class="muted" style="font-size:15px">Test mode fills in the earlier levels (friends, features, accessories, band) with random choices so you can preview any stage. Try it on a test profile.${CLOUD ? ' 🔒 = locked after too many wrong PINs (it unlocks after 5 minutes, or give them a new PIN).' : ''}</p>`
+        <p class="muted" style="font-size:15px">Test mode fills in the earlier levels (friends, features, accessories, band) with random choices so you can preview any stage. Try it on a test profile.${CLOUD ? ' Deleting a student removes their speck; they can sign in again and start a new one.' : ''}</p>`
         : '<p class="muted">No students yet.</p>');
     }
     body += CLOUD
@@ -1478,11 +1597,15 @@ function renderTeacher() {
       <div class="row">${sets.map(s => `<label class="chip" style="cursor:pointer"><input type="checkbox" ${off.has(s) ? '' : 'checked'} onchange="toggleSet(${JSON.stringify(s).replace(/"/g, '&quot;')},this.checked)"> ${esc(s)} (${WORDS.filter(w => w.set === s).length})</label>`).join('')}</div>
       <p style="font-weight:800">Active words: ${activeWords().length}${activeWords().length < 40 ? ' <span style="color:#c0392b">⚠️ fewer than 40: students may run out of new questions in Level 1 (needs 100 different questions).</span>' : ''}</p>`;
   } else {
-    body = `<h3>Change teacher PIN</h3><div class="row"><input id="newTPin" class="inp" type="password" maxlength="60" placeholder="New PIN (${CLOUD ? 'at least 6 characters' : 'at least 4 characters'})" style="max-width:280px" autocomplete="new-password"><button class="btn pri" onclick="changePin()">Save PIN</button></div><p id="pinSaved" class="muted"></p>
+    body = (CLOUD
+      ? `<h3>Teacher accounts</h3><p style="font-size:15px">These Google accounts can open the teacher area. One email per line. You're signed in as <b>${esc(AUTH.email)}</b>.</p>
+      <textarea id="teacherList" class="inp" spellcheck="false" style="min-height:110px;max-width:460px">${esc(((ME && ME.teachers) || []).join('\n'))}</textarea>
+      <div class="row" style="margin:8px 0"><button class="btn pri" onclick="saveTeachers()">💾 Save teacher accounts</button></div><p id="teachersSaved" class="muted"></p>`
+      : `<h3>Change teacher PIN</h3><div class="row"><input id="newTPin" class="inp" type="password" maxlength="60" placeholder="New PIN (at least 4 characters)" style="max-width:280px" autocomplete="new-password"><button class="btn pri" onclick="changePin()">Save PIN</button></div><p id="pinSaved" class="muted"></p>`) + `
       <h3>Hall of Fame</h3><p style="font-size:15px">${S.hof.length} entries.</p><button class="btn small red" onclick="clearHof()">Clear Hall of Fame</button>`;
   }
   $('#app').innerHTML = `<div class="wrap"><div class="card">
-    <div class="page-head"><h2>🍎 Teacher area</h2><button class="btn ghost" onclick="lockTeacher();go(P()?'game':'home')">Lock & exit</button></div>
+    <div class="page-head"><h2>🍎 Teacher area</h2><button class="btn ghost" onclick="lockTeacher();go(P()?'game':'home')">${CLOUD ? 'Exit' : 'Lock & exit'}</button></div>
     <div class="${CLOUD ? 'okbox' : 'warn'}" style="margin-bottom:14px">${CLOUD ? '☁️ <b>Cloud saving is ON.</b> Progress, the word list and the Hall of Fame are stored in your Supabase database and shared across devices.' : '💾 <b>Cloud saving is OFF.</b> Progress is stored in this browser only. See README.md to connect Supabase.'}</div>
     <div class="tabs">${[['students', '👩‍🎓 Students'], ['words', '📝 Word list'], ['settings', '⚙️ Settings']].map(([k, l]) => `<button class="btn small ${tTab === k ? 'on' : 'ghost'}" onclick="tTab='${k}';listCheck='';renderTeacher()">${l}</button>`).join('')}</div>
     ${body}</div></div>`;
@@ -1518,11 +1641,18 @@ async function toggleSet(s, on) {
   S.settings.inactiveSets = [...off]; writeLocal(); renderTeacher();
 }
 async function changePin() {
-  const v = ($('#newTPin').value || '').trim(), min = CLOUD ? 6 : 4;
-  if (v.length < min) { $('#pinSaved').textContent = `Use at least ${min} characters.`; return; }
-  if (CLOUD) { try { await tRpc('spk_teacher_set_pin', {p_new_pin: v}); teacherPin = v; } catch (e) { tFail(e); return; } }
-  else { S.settings.pin = v; writeLocal(); }
+  const v = ($('#newTPin').value || '').trim();
+  if (v.length < 4) { $('#pinSaved').textContent = 'Use at least 4 characters.'; return; }
+  S.settings.pin = v; writeLocal();
   $('#pinSaved').textContent = '✅ PIN changed.'; $('#newTPin').value = '';
+}
+async function saveTeachers() {
+  const list = ($('#teacherList').value || '').split(/[\s,;]+/).map(x => x.trim().toLowerCase()).filter(Boolean), msg = $('#teachersSaved');
+  const bad = list.filter(x => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+  if (bad.length) { msg.textContent = "These don't look like email addresses: " + bad.join(', '); return; }
+  if (!list.includes((AUTH.email || '').toLowerCase())) { msg.textContent = `Keep your own email (${AUTH.email}) on the list, or you'll lock yourself out.`; return; }
+  try { const r = await tRpc('spk_teacher_set_teachers', {p_emails: list}); ME.teachers = r.teachers; msg.textContent = '✅ Saved.'; renderTeacher(); }
+  catch (e) { msg.textContent = e.code === 'KEEP_SELF' ? 'Keep your own email on the list.' : netMsg(e); if (e.code !== 'KEEP_SELF') tFail(e); }
 }
 async function clearHof() {
   if (!confirm('Clear the whole Hall of Fame? Students keep their progress and certificates.')) return;
@@ -1538,20 +1668,12 @@ async function resetStudent(id) {
 }
 async function deleteStudent(id) {
   const p = getStudent(id);
-  if (!p || !confirm(`Delete ${p.name}'s profile permanently? This cannot be undone.`)) return;
+  if (!p || !confirm(`Delete ${p.name}'s profile permanently? This cannot be undone.${CLOUD ? ' (They can still sign in with Google and start a new speck.)' : ''}`)) return;
   try {
     if (CLOUD) { await tRpc('spk_teacher_delete_student', {p_id: id}); TSTUD = TSTUD.filter(x => x.id !== id); }
     forgetPlayer(id);
     S.hof = S.hof.filter(h => h.pid !== id); writeLocal();
   } catch (e) { tFail(e); }
-  if (teacherOK) renderTeacher();
-}
-async function setStudentPin(id) {
-  const p = getStudent(id); if (!p) return;
-  const pin = prompt(`New 4-digit PIN for ${p.name}:`);
-  if (pin == null) return;
-  if (!/^\d{4}$/.test(pin.trim())) { alert('The PIN must be exactly 4 numbers.'); return; }
-  try { await tRpc('spk_teacher_set_student_pin', {p_id: id, p_new_pin: pin.trim()}); p._locked = false; alert(`Done! Tell ${p.name} their new PIN.`); } catch (e) { tFail(e); }
   if (teacherOK) renderTeacher();
 }
 function rnd4() { return Math.floor(Math.random() * 4); }
@@ -1573,16 +1695,16 @@ const QTYPE_NAMES = {d2w: 'Meaning → word', w2d: 'Word → meaning', use: 'Fil
 function spreadsheetSheets() {
   const ps = teacherStudents(), wmap = {}; WORDS.forEach(w => wmap[w.w] = w);
   const stamp = p => { const t = p._updated ? Date.parse(p._updated) : p.savedAt; return t ? new Date(t).toLocaleString() : ''; };
-  const students = [['Student', 'Level', 'Level name', 'Finished', 'Questions answered', 'Words mastered', 'Words practised', 'Speck friends', 'Face features', 'Accessories', 'Band', 'Instrument', 'Tour cities', 'Current level progress', 'Last played']];
-  const wordRows = [['Student', 'Word', 'Set', 'Times right', 'Times not yet', 'Question types correct', 'Mastered']];
+  const students = [['Student', 'Google email', 'Level', 'Level name', 'Finished', 'Questions answered', 'Words mastered', 'Words practised', 'Speck friends', 'Face features', 'Accessories', 'Band', 'Instrument', 'Tour cities', 'Current level progress', 'Last played']];
+  const wordRows = [['Student', 'Google email', 'Word', 'Set', 'Times right', 'Times not yet', 'Question types correct', 'Mastered']];
   const sum = {};
   ps.forEach(p => {
     const ws = p.ws || {};
-    students.push([p.name, p.done ? 6 : p.level, p.done ? 'Lump (Hall of Fame)' : LEVEL_NAMES[p.level], p.done ? 'Yes' : 'No', p.answered || 0, masteredCount(p), Object.keys(ws).length,
+    students.push([p.name, p._email || '', p.done ? 6 : p.level, p.done ? 'Lump (Hall of Fame)' : LEVEL_NAMES[p.level], p.done ? 'Yes' : 'No', p.answered || 0, masteredCount(p), Object.keys(ws).length,
       p.friends.length, Object.keys(p.look.f).length, Object.keys(p.look.a).length, p.band ? p.band.name : '', p.band ? INSTRUMENTS[p.band.inst][1] : '', p.tour || 0, profSummary(p), stamp(p)]);
     Object.keys(ws).sort().forEach(w => {
       const s = ws[w], types = Object.keys(s.t || {}), set = wmap[w] ? wmap[w].set : '';
-      wordRows.push([p.name, w, set, s.c || 0, s.w || 0, types.map(t => QTYPE_NAMES[t] || t).join(', '), types.length >= 2 ? 'Yes' : 'No']);
+      wordRows.push([p.name, p._email || '', w, set, s.c || 0, s.w || 0, types.map(t => QTYPE_NAMES[t] || t).join(', '), types.length >= 2 ? 'Yes' : 'No']);
       const a = sum[w] || (sum[w] = {set, students: 0, c: 0, w: 0, m: 0});
       a.students++; a.c += s.c || 0; a.w += s.w || 0; if (types.length >= 2) a.m++;
     });
@@ -1691,7 +1813,11 @@ document.addEventListener('keydown', e => {
 /* ---------- start ---------- */
 loadWords();
 S.current = null;
-render();
+if (CLOUD) {
+  signInError = readAuthRedirect();
+  let after = null; try { after = sessionStorage.getItem('spk_after'); sessionStorage.removeItem('spk_after'); } catch (e) {}
+  if (AUTH) startSession(after); else render();
+} else render();
 if (CLOUD) {
   // Fetch the teacher's word list, then upload anything saved while offline.
   rpc('spk_get_settings').then(s => {
