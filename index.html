@@ -1044,18 +1044,9 @@ function renderHome() {
       return;
     }
     $('#app').innerHTML = `<div class="wrap">${head}
-      <div class="game home-grid">
-        ${newPlayerCard('✨ Make your speck', AUTH.given)}
-        <div class="card">
-          <h2 style="margin-top:0">🔑 Played before?</h2>
-          <p style="font-size:15px">If you made a speck with a name and 4-digit PIN before Google sign-in, type them here to bring it into your Google account. You only do this once.</p>
-          <input id="oldName" class="inp" maxlength="24" placeholder="Old player name" autocomplete="off" style="margin-bottom:8px">
-          <div class="row"><input id="oldPin" class="inp" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" autocomplete="off" style="flex:1 1 80px;width:auto">
-          <button class="btn teal" onclick="claimPlayer()">Bring it over</button></div>
-          <p id="claimMsg" class="msg"></p>
-        </div>
-      </div>${who}${homeFooter()}</div>`;
-    onEnter('#newName', createProfile); onEnter('#oldPin', claimPlayer);
+      <div style="max-width:560px;margin:0 auto">${newPlayerCard('✨ Make your speck', AUTH.given)}</div>
+      ${who}${homeFooter()}</div>`;
+    onEnter('#newName', createProfile);
     return;
   }
   const ps = homePlayers();
@@ -1106,25 +1097,6 @@ async function createProfile() {
   }
   S.current = p.id; save(); cur = freshCur(); VIEW = 'game'; render();
   welcomeModal(p);
-}
-// Brings a speck made with the old name + PIN login into this Google account.
-async function claimPlayer() {
-  if (busy) return;
-  const name = ($('#oldName').value || '').trim(), pin = ($('#oldPin').value || '').trim(), msg = $('#claimMsg');
-  if (!name || !/^\d{4}$/.test(pin)) { msg.textContent = 'Type your old player name and 4-digit PIN.'; return; }
-  busy = true; msg.textContent = 'Looking for your speck…';
-  try {
-    const r = await withTimeout(rpc('spk_claim_player', {p_name: name, p_pin: pin}), 15000);
-    busy = false;
-    const p = normalize(r.data, r.id); p.name = r.name;
-    S.profiles = {[p.id]: p}; S.dirty = {}; S.current = p.id; writeLocal();
-    if (ME) ME.player = {id: p.id, name: p.name};
-    cur = freshCur(); go('game');
-  } catch (e) {
-    busy = false;
-    if (e.code === 'HAS_PLAYER') { startSession(); return; }
-    msg.textContent = {NO_SUCH_PLAYER: 'No old player with that name (or it has already been brought over). Check the spelling.', BAD_PIN: "That PIN isn't right. Try again.", LOCKED: 'Too many wrong tries. Wait 5 minutes.'}[e.code] || netMsg(e);
-  }
 }
 function choose(id) { S.current = id; writeLocal(); cur = freshCur(); go('game'); }
 function switchPlayer() { if (CLOUD) { signOut(); return; } S.current = null; writeLocal(); cur = freshCur(); go('home'); }
@@ -1575,7 +1547,7 @@ function renderTeacher() {
       const ps = teacherStudents();
       body = (CLOUD ? `<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${ps.length} student(s)</b><button class="btn small ghost" onclick="TSTUD=null;renderTeacher()">🔄 Refresh</button></div>` : '') +
         (ps.length ? `<div style="overflow-x:auto"><table class="tbl"><tr><th>Student</th><th>Level</th><th>Progress</th><th>Answered</th><th>Mastered</th><th>Last played</th><th>Actions</th><th>Test mode: jump to</th></tr>
-        ${ps.map(p => `<tr><td><b>${esc(p.name)}</b>${p._email ? `<br><small class="muted">${esc(p._email)}</small>` : p._old ? '<br><small class="muted">old PIN player, not signed in with Google yet</small>' : ''}</td><td>${p.done ? 'Legend' : p.level + ' · ' + LEVEL_NAMES[p.level]}</td><td>${profSummary(p)}</td><td>${p.answered || 0}</td><td>${masteredCount(p)}</td><td>${lastPlayed(p)}</td>
+        ${ps.map(p => `<tr><td><b>${esc(p.name)}</b>${p._email ? `<br><small class="muted">${esc(p._email)}</small>` : p._old ? '<br><small class="muted">old player from before Google sign-in (can be deleted)</small>' : ''}</td><td>${p.done ? 'Legend' : p.level + ' · ' + LEVEL_NAMES[p.level]}</td><td>${profSummary(p)}</td><td>${p.answered || 0}</td><td>${masteredCount(p)}</td><td>${lastPlayed(p)}</td>
           <td><div class="row"><button class="btn small ghost" onclick="resetStudent('${p.id}')">Reset</button><button class="btn small red" onclick="deleteStudent('${p.id}')">Delete</button></div></td>
           <td><select class="inp" style="padding:6px;font-size:15px;width:auto" onchange="if(this.value)jumpTo('${p.id}',+this.value)"><option value="">Level…</option>${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n} · ${LEVEL_NAMES[n]}</option>`).join('')}</select></td></tr>`).join('')}</table></div>
         <p class="muted" style="font-size:15px">Test mode fills in the earlier levels (friends, features, accessories, band) with random choices so you can preview any stage. Try it on a test profile.${CLOUD ? ' Deleting a student removes their speck; they can sign in again and start a new one.' : ''}</p>`
