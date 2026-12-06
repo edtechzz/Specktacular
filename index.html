@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Specktacular</title>
+<meta name="theme-color" content="#7c5cff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='55' r='38' fill='%23ff6fa8' stroke='%232b2350' stroke-width='6'/%3E%3Ccircle cx='38' cy='50' r='6' fill='%232b2350'/%3E%3Ccircle cx='62' cy='50' r='6' fill='%232b2350'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#2b2350;--bg:#fff4e6;--pri:#7c5cff;--pink:#ff6fa8;--yel:#ffd23f;--teal:#22c3a6;--red:#ff5a5f;--green:#1fbf75;--muted:#6f6790;}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:"Nunito","Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);background-image:radial-gradient(circle at 12px 12px,#ffd9b3 2.5px,transparent 3px);background-size:36px 36px;font-size:18px;line-height:1.4}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3{line-height:1.15}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.card{background:#fff;border:3px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 var(--ink);padding:20px}
+.btn{border:3px solid var(--ink);background:var(--yel);border-radius:16px;padding:12px 20px;font-weight:800;box-shadow:0 4px 0 var(--ink);transition:transform .08s,box-shadow .08s;min-height:48px}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn.pri{background:var(--pri);color:#fff}.btn.pink{background:var(--pink);color:#fff}.btn.teal{background:var(--teal);color:#fff}.btn.ghost{background:#fff}.btn.red{background:var(--red);color:#fff}
+.btn.small{padding:6px 12px;font-size:15px;border-radius:12px;box-shadow:0 3px 0 var(--ink);min-height:38px}
+.btn.big{font-size:22px;padding:16px 28px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.center{text-align:center}.muted{color:var(--muted)}
+.inp{border:3px solid var(--ink);border-radius:14px;padding:12px 14px;font:inherit;font-size:18px;width:100%;background:#fff;color:var(--ink)}
+textarea.inp{font-family:ui-monospace,Consolas,monospace;font-size:14px;min-height:320px}
+.logo{font-weight:900;letter-spacing:1px;font-size:clamp(40px,8vw,76px);margin:6px 0;text-shadow:3px 3px 0 var(--ink);-webkit-text-stroke:2px var(--ink)}
+.logo span{display:inline-block;animation:wig 3s ease-in-out infinite}
+.logo.sm{font-size:24px;text-shadow:2px 2px 0 var(--ink);-webkit-text-stroke:1px var(--ink)}
+@keyframes wig{50%{transform:translateY(-4px) rotate(-3deg)}}
+/* top bar */
+.topbar{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;padding:12px 16px;margin-bottom:16px}
+.who{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lvl-chip{background:var(--pink);color:#fff;border:3px solid var(--ink);border-radius:999px;padding:3px 12px;font-weight:900;font-size:15px}
+.progress{flex:1 1 240px;min-width:200px}
+.bar{height:22px;border:3px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--pri));transition:width .6s}
+.ptext{font-size:14px;font-weight:800;margin-top:4px;color:var(--muted)}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+/* game */
+.game{display:grid;grid-template-columns:minmax(280px,400px) 1fr;gap:18px;align-items:start}
+.game.home-grid{grid-template-columns:1fr 1fr}
+@media(max-width:860px){.game,.game.home-grid{grid-template-columns:1fr}}
+.lvl-title{text-align:center;font-weight:900;font-size:34px;letter-spacing:2px;color:var(--pri);margin:0}
+.lvl-sub{text-align:center;font-weight:800;color:var(--muted);font-size:14px;margin-bottom:8px}
+.stage{background:linear-gradient(#e9e4ff,#fff 75%);border:3px solid var(--ink);border-radius:18px;height:300px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.stage svg.char{width:300px;height:300px}
+@media(max-width:860px){.stage{height:230px}.stage svg.char{width:230px;height:230px}}
+svg.char .bob{animation:bob 2.6s ease-in-out infinite;transform-origin:100px 178px}
+@keyframes bob{50%{transform:scale(1.03,.96)}}
+.friends{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
+.friend{width:46px;text-align:center;font-size:11px;font-weight:800;line-height:1.1;overflow:hidden}
+.friend .inst{font-size:16px;display:block;height:18px}
+.friend.empty{opacity:.35}
+.friend.new{animation:popin .6s}
+@keyframes popin{0%{transform:scale(0)}70%{transform:scale(1.3)}}
+.stage-note{margin-top:12px;background:#fff9db;border:2px dashed var(--ink);border-radius:14px;padding:10px 12px;font-size:15px;font-weight:700;text-align:center}
+/* questions */
+.q-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.chip{background:#efeaff;border:2px solid var(--ink);border-radius:999px;padding:3px 12px;font-weight:800;font-size:14px}
+.q-prompt{font-size:26px;font-weight:800;line-height:1.4;margin:10px 0 6px}
+.q-prompt .word{font-size:44px;color:var(--pri);font-weight:900}
+.q-sub{color:var(--muted);font-weight:700;margin-bottom:16px}
+.blank{display:inline-block;min-width:110px;border-bottom:4px solid var(--pink);margin:0 4px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opts.long{grid-template-columns:1fr}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;border:3px solid var(--ink);background:#fff;border-radius:16px;padding:12px 16px;font-size:20px;font-weight:700;box-shadow:0 4px 0 var(--ink);min-height:64px}
+.opts.long .opt{font-size:18px}
+.opt .key{flex:none;width:30px;height:30px;border-radius:50%;background:var(--yel);border:2px solid var(--ink);display:grid;place-items:center;font-size:15px;font-weight:900}
+.opt:hover:not(:disabled){background:#fff9db}
+.opt:disabled{cursor:default}
+.opt.right{background:#c9f7df}.opt.right .key{background:var(--green);color:#fff}
+.opt.wrong{background:#ffe0e0}.opt.wrong .key{background:var(--red);color:#fff}
+@media(max-width:560px){.opts{grid-template-columns:1fr}.q-prompt{font-size:21px}.q-prompt .word{font-size:34px}.opt{font-size:18px}}
+.fb{margin-top:16px;border-radius:18px;padding:16px 18px;border:3px solid var(--ink);animation:pop .3s}
+.fb.ok{background:#e3fbef}.fb.no{background:#fff1e6}
+.fb h3{margin:0 0 6px;font-size:24px}
+.fb p{margin:6px 0}
+.fb .ex{font-style:italic}
+mark{background:var(--yel);padding:0 4px;border-radius:6px;font-style:normal;font-weight:800;color:var(--ink)}
+.extra{background:#fff;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px;font-weight:800;margin:10px 0}
+.panel{text-align:center;padding:10px}
+.panel h2{font-size:32px;margin:6px 0}
+.panel .emoji{font-size:64px}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(43,35,80,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.hidden{display:none!important}
+.modal-box{background:#fff;border:3px solid var(--ink);border-radius:26px;box-shadow:0 8px 0 var(--ink);max-width:780px;width:100%;max-height:92vh;overflow:auto;padding:24px;animation:pop .35s}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.modal-box h2{margin-top:0;font-size:30px;text-align:center}
+.pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.pick{border:3px solid var(--ink);border-radius:18px;background:#fffdf5;padding:8px;font-weight:800;box-shadow:0 4px 0 var(--ink)}
+.pick:hover{background:#fff3b0}
+.pick svg{width:100%;height:150px;display:block}
+.pick.sel{background:var(--yel)}
+@media(max-width:560px){.modal-box{padding:16px}.pick-grid{grid-template-columns:1fr 1fr;gap:8px}.pick svg{height:110px}.modal-box h2{font-size:24px}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:90;width:100vw;height:100vh}
+/* home */
+.profiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.pcard{border:3px solid var(--ink);border-radius:18px;background:#fff;padding:8px;box-shadow:0 4px 0 var(--ink);text-align:center;font-weight:800}
+.pcard:hover{background:#fff9db}
+.pcard-wrap{position:relative}.pcard-wrap .pcard{width:100%}
+.pc-x{position:absolute;top:-8px;right:-8px;width:32px;height:32px;border-radius:50%;border:2px solid var(--ink);background:#fff;font-size:13px;font-weight:900;padding:0}
+.pc-x:hover{background:#ffe0e0}
+.msg{color:#c0392b;font-weight:800;min-height:1.2em;margin:8px 0 0}
+.pcard svg{width:100%;height:110px}
+.pcard small{display:block;color:var(--muted)}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);padding:0}
+.sw.on{outline:5px solid var(--yel);outline-offset:2px}
+/* pages */
+.page-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.page-head h2{margin:0;font-size:32px}
+.words{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.words details{border:2px solid var(--ink);border-radius:12px;padding:8px 10px;background:#f4f2fa}
+.words details.m{background:#d9f9e8}.words details.p{background:#fff3c4}
+.words summary{font-weight:800;cursor:pointer}
+.words details p{margin:6px 0;font-size:15px}
+.set-title{margin:18px 0 8px;font-size:20px}
+.hof{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.hof .card{text-align:center;padding:12px;background:linear-gradient(#fff7d1,#fff)}
+.hof svg{width:100%;height:160px}
+.tbl{width:100%;border-collapse:collapse;font-size:16px}
+.tbl th,.tbl td{border-bottom:2px solid #e6e2f3;padding:8px 6px;text-align:left;vertical-align:middle}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tabs .btn.on{background:var(--pri);color:#fff}
+.warn{background:#fff1e6;border:2px solid #f0a35e;border-radius:12px;padding:10px 12px;font-size:15px;max-height:220px;overflow:auto}
+.okbox{background:#e3fbef;border:2px solid var(--green);border-radius:12px;padding:10px 12px;font-size:15px}
+.list-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:16px}
+/* tour */
+.map svg{width:100%;height:auto}
+.city{cursor:pointer}
+.city.lock{cursor:not-allowed;opacity:.5}
+.city.next circle{animation:pulse 1.2s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{50%{transform:scale(1.12)}}
+/* concert */
+.concert{position:fixed;inset:0;z-index:60;background:radial-gradient(ellipse at 50% 100%,#4b2595,#120a2b 70%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center;padding:16px}
+.beam{position:absolute;top:-10%;width:220px;height:120%;background:linear-gradient(rgba(255,240,160,.5),transparent 80%);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%);transform-origin:50% 0;animation:sweep 2.2s ease-in-out infinite alternate}
+@keyframes sweep{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+.concert h2{font-size:clamp(28px,6vw,54px);margin:0 0 10px;color:var(--yel);text-shadow:3px 3px 0 #000;position:relative;z-index:2}
+.band-row{display:flex;align-items:flex-end;gap:4px;justify-content:center;position:relative;z-index:2;flex-wrap:wrap;max-width:100%}
+.member{animation:jump .42s ease-in-out infinite alternate;text-align:center}
+.member .inst{font-size:26px;display:block}
+@keyframes jump{to{transform:translateY(-16px)}}
+.note{position:absolute;bottom:10%;font-size:36px;animation:float 3s linear infinite;z-index:1}
+@keyframes float{from{transform:translateY(0);opacity:1}to{transform:translateY(-70vh) rotate(40deg);opacity:0}}
+/* certificate */
+.certificate{border:10px double var(--pri);border-radius:20px;padding:24px;text-align:center;background:#fffdf5}
+.certificate h1{font-size:clamp(26px,5vw,44px);margin:8px 0;color:var(--pri)}
+.certificate svg{width:220px;height:220px}
+@media print{
+  body{background:#fff}
+  body *{visibility:hidden}
+  .certificate,.certificate *{visibility:visible}
+  .certificate{position:absolute;left:0;top:0;width:100%}
+  .modal{background:none}
+}
+.kbd-hint{font-size:13px;color:var(--muted);margin-top:10px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal" class="modal hidden"><div class="modal-box" id="modalBox"></div></div>
+<canvas id="confetti"></canvas>
+
+<script>
+/* =====================================================================
+   CLOUD SAVING (Supabase)
+   Paste your Supabase "Project URL" and "anon public" key below
+   (Supabase dashboard → Project Settings → API Keys). The publishable/anon key is meant
+   to be public; the database only allows the safe actions set up in
+   supabase-setup.sql. Leave both empty to save in this browser only.
+   ===================================================================== */
+const SUPABASE_URL = 'https://mgncvehjhenpmdqvofdh.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_UcaHen4ZXd1TZTKoHRPY8Q__63Ebzjx';
+
+/* =====================================================================
+   SPECKTACULAR — vocabulary game
+   Word list format: word | definition | example sentence | set (optional)
+   Lines starting with # set the set (topic) name for the lines below.
+   ===================================================================== */
+const STARTER = `# Mary Lou
+visage | a person's face or facial expression (a "stern visage" is a serious, strict-looking face) | The principal's stern visage told us we were in trouble.
+frilly | decorated with lots of ruffles or wavy edges | Mary Lou wore a frilly pink dress to the party.
+unabated | continuing without becoming any weaker | The storm continued unabated throughout the night.
+taunting | teasing or mocking someone in a cruel way to upset them | The bully kept taunting the younger boy about his glasses.
+tentative | not certain or confident; done carefully as a trial | She took a tentative step onto the frozen pond.
+emboldened | made braver or more confident | Emboldened by the crowd's cheers, he sang even louder.
+retort | to reply quickly in a sharp, angry or witty way | "Mind your own business," she retorted.
+linger | to stay somewhere longer than needed, often because you don't want to leave | The smell of fresh bread seemed to linger in the kitchen.
+shunned | deliberately avoided or ignored by others | After he lied to everyone, he was shunned by his classmates.
+# Ribbons
+meek | quiet, gentle and easily pushed around by others | The meek little boy never spoke up in class.
+stiffened | became tense, rigid or hard to move | She stiffened when she heard footsteps behind her.
+drool | to let saliva drip from the mouth | The dog began to drool as it stared at my sandwich.
+hefted | lifted or held up something heavy | He hefted the heavy sack of rice onto his shoulder.
+coaxed | gently persuaded someone to do something | Grandma coaxed the frightened kitten out from under the bed.
+laborious | needing a lot of time and hard effort | Copying out the whole book by hand was a laborious task.
+strapped | fastened in place with a strap | The baby was safely strapped into the car seat.
+exertion | great physical or mental effort | After the race, his face was red with exertion.
+picturesque | very pretty to look at, like a picture | We stayed in a picturesque village beside a lake.
+fluttered | moved with quick, light flapping movements | The butterfly fluttered from flower to flower.
+calloused | (of skin) hard and thick from rubbing or hard work | The farmer's calloused hands were rough from years of work.
+clutched | held something tightly | She clutched her bag as she walked through the crowd.
+lunged | made a sudden forward movement | The goalkeeper lunged to his left to save the ball.
+bewildered | very confused and puzzled | The new student looked bewildered by the maze of corridors.
+retreated | moved back or away, often to escape danger | The soldiers retreated into the forest.
+totter | to move in an unsteady way, as if about to fall | The toddler began to totter across the room.
+apologetically | in a way that shows you are sorry | He smiled apologetically after bumping into her.
+tainted | spoiled or damaged by something bad | His good name was tainted by the cheating scandal.
+# Encik
+baleful | harmful, or showing harmful intentions | The cat gave the dog a baleful stare.
+throbbing | pulsing or beating steadily, usually painfully | My throbbing toe reminded me not to kick the door again.
+adjacent | near or next to something | The library is adjacent to the canteen.
+intrusive | causing disruption or annoyance by being unwelcome or uninvited | The reporter's intrusive questions upset the family.
+negligent | failing to take proper care in doing something | The negligent driver forgot to check his mirrors.
+proximity | the state of being near or close to something | Our school's proximity to the MRT station is very convenient.
+de facto | existing in reality, even without a formal decision | With the teacher away, Mei became the de facto leader of the group.
+tacit | understood or implied without being said directly | There was a tacit agreement that nobody would mention the broken vase.
+palpable | so strong or intense that it can almost be touched or felt | The tension in the exam hall was palpable.
+unrelenting | not becoming weaker or less severe | The unrelenting heat made everyone tired.
+obliged | did what someone asked in order to help or please them | When I asked for help, my brother kindly obliged.
+palatable | pleasant or acceptable to taste | The soup was barely palatable after he added too much salt.
+curtly | using very few words in a way that seems rude | "No," she answered curtly, and walked away.
+vigil | a period of staying awake at night to keep watch or pray | The family kept a vigil by the hospital bed.
+vindicated | shown or proved to be right or justified | When the test results came back, Ravi felt vindicated.
+albeit | even though; although | He finished the race, albeit in last place.
+cacophony | a loud, unpleasant mixture of sounds | The band warming up created a cacophony of noise.
+haphazardly | in a random or unplanned way | The books were piled haphazardly on the floor.
+oblivious | not aware of what is happening around you | He was oblivious to the bus pulling away behind him.
+dankness | unpleasant dampness, often cold and musty | The dankness of the cellar made us shiver.
+robustness | the quality of being strong and hard to damage | Engineers tested the robustness of the new bridge.
+mooted | suggested or put forward for discussion | The idea of a class trip was mooted at the meeting.
+precariously | in an unsteady way that could easily fall or fail | The vase was balanced precariously on the edge of the shelf.
+perched | sitting or placed in a high or narrow position | A small bird perched on the windowsill.
+savoured | enjoyed something slowly to get the most pleasure from it | She savoured every bite of the chocolate cake.
+# Walk / Move Slowly
+stalk | to move stealthily or menacingly toward a target or prey | The tiger began to stalk the deer through the long grass.
+prowl | to move about quietly and cautiously, like a predator hunting | A fox likes to prowl around the bins at night.
+creep | to move slowly, quietly and close to the ground to avoid being noticed | We tried to creep past the sleeping guard.
+skulk | to move stealthily or hide because of cowardice or bad intentions | Two suspicious figures skulked in the shadows of the alley.
+lumber | to move heavily, awkwardly and slowly | The elephant lumbered slowly towards the river.
+stride | to walk with long, decisive and confident steps | With his head held high, he strides onto the stage.
+trudge | to walk slowly with heavy steps because of tiredness, mud or snow | We trudged home through the heavy rain.
+swagger | to walk in an overly confident or boastful way | The champion swaggered into the room as if he owned it.
+saunter | to walk in a casual, relaxed and unhurried way | He sauntered along the beach, enjoying the sunset.
+meander | to wander aimlessly without an urgent direction or purpose | We meandered through the park with no particular plan.
+slink | to move smoothly and quietly because of fear, guilt or shame | The guilty dog tried to slink out of the kitchen.
+plod | to walk slowly and steadily with heavy steps | The tired hikers plodded up the hill.
+# Run / Move Quickly
+sprint | to run at top speed over a short distance | Jamal had to sprint to catch the bus.
+dart | to move or shoot forward suddenly and rapidly | A lizard darted under the rock.
+bolt | to run away suddenly in panic or surprise (it can also mean to eat food very quickly) | When thunder crashed, the horse bolted across the field.
+hurtle | to move very fast and forcefully, often out of control | The runaway trolley hurtled down the hill.
+scamper | to run with quick, light steps, often playfully or nervously | The puppies scampered across the garden.
+bound | to leap forward with large, energetic jumps | The excited dog bounded towards its owner.
+scurry | to move hurriedly with short, quick steps, like a small animal | Mice scurried across the kitchen floor.
+stampede | to rush wildly in a sudden, panicked crowd | The frightened cattle began to stampede.
+charge | to rush forward aggressively, as if attacking | The rhino charged at the jeep.
+streak | to move so fast that you leave a blur behind | A shooting star streaked across the night sky.
+gallop | to run very fast with rhythmic, bounding leaps | The horse galloped across the open field.
+career | to move swiftly and wildly out of control | The car careered off the road and into a ditch.
+# Look / Observe
+gaze | to look steadily for a long time in wonder or deep thought | She gazed at the stars in wonder.
+peer | to look closely through darkness, fog or difficulty | He peered through the thick fog, trying to see the road.
+glare | to stare fiercely or angrily at someone | The librarian glared at the noisy students.
+scrutinize | to examine every detail of something very carefully | The detective scrutinized every inch of the room.
+glimpse | a brief, partial or quick view of something | I caught a glimpse of the singer as her car drove past.
+survey | to look over and assess a whole area thoroughly | From the hilltop, we surveyed the whole valley.
+gawk | to stare openly and rudely, often with an open mouth | Tourists stopped to gawk at the strange statue.
+inspect | to examine closely and officially to check for problems | The officer inspected the truck for damaged parts.
+fixate | to focus your attention completely on one thing | The cat fixated on the red dot moving across the wall.
+observe | to watch carefully and methodically | Scientists observe how the ants carry food back to their nest.
+ogle | to stare at someone or something in an overly eager way | The hungry boy ogled the cakes in the bakery window.
+scan | to look quickly over something, searching for key details | She scanned the crowd for her mother's face.
+# Speak / Dialogue Tags
+bellow | to roar or shout in a deep, booming, powerful voice | "Everybody out!" the coach bellowed across the field.
+mutter | to speak quietly under your breath in frustration | He muttered angrily as he cleaned up the mess.
+whisper | to speak very softly using your breath, often to keep secrets | "Don't tell anyone," she whispered.
+hiss | to whisper urgently or angrily with a sharp "s" sound | "Be quiet or they'll hear us!" he hissed.
+bark | to give quick, harsh, aggressive orders | The sergeant barked orders at the new recruits.
+proclaim | to announce officially, boldly or proudly | The king proclaimed a national holiday.
+murmur | to speak softly and continuously in a gentle, quiet tone | The audience murmured quietly before the show began.
+exclaim | to say something suddenly and loudly out of shock, joy or alarm | "We won!" she exclaimed.
+gasp | to speak while catching your breath because of shock or effort | "I can't run any more," he gasped.
+squeak | to speak in a high-pitched, nervous voice | "Is it a spider?" Tim squeaked nervously.
+snarl | to speak with vicious anger, almost like an animal showing its teeth | "Get out of my way," the villain snarled.
+inquire | to ask a question or seek information formally | The visitor inquired about the opening hours of the museum.
+# Hold / Grab / Touch
+clutch | to grip or hold onto something tightly out of fear or pain | Clutch the railing so you don't fall on the stairs.
+grasp | to seize and hold firmly with the hand (or to understand an idea) | She grasped the rope with both hands.
+snatch | to grab something suddenly, rudely or eagerly | A monkey snatched the banana right out of my hand.
+wrest | to pull or twist something forcefully out of someone's grip | Sam tried to wrest the remote control from his sister's grip.
+clasp | to hold something tightly, often with fingers locked together | She clasped her hands together and closed her eyes.
+grapple | to struggle or wrestle with someone or with a difficult problem | The two wrestlers grappled on the mat.
+caress | to touch or stroke gently and lovingly | The mother gently caressed her baby's cheek.
+pinch | to squeeze tightly between your thumb and finger | My little brother pinched my arm.
+clamp | to hold down tightly with firm pressure | He clamped his hand over his mouth to stop himself laughing.
+seize | to take hold of something suddenly and forcefully | The goalkeeper seized the ball before the striker could reach it.
+brandish | to wave something, like a weapon, in a threatening way | The pirate brandished his sword at the crew.
+hoist | to raise or lift something heavy with effort | The sailors hoisted the flag up the mast.
+# Break / Damage / Destroy
+shatter | to break violently into many tiny, sharp pieces | The glass shattered into tiny pieces when it hit the floor.
+sever | to cut completely through something and separate it | The storm severed the power cable.
+demolish | to completely knock down a building or structure | Workers will demolish the old building next week.
+obliterate | to destroy so completely that nothing is left | The explosion obliterated the old factory.
+splinter | to break into long, thin, sharp pieces | The wooden door splintered under the force of the axe.
+fracture | to crack or break something hard, like a bone or rock | She fractured her wrist when she fell off her bike.
+annihilate | to destroy or defeat completely | The champions annihilated the visiting team 10-0.
+rupture | to burst or break open suddenly under pressure | The water pipe ruptured and flooded the street.
+mutilate | to badly damage something by tearing or cutting it | The puppy mutilated my new shoes with its sharp teeth.
+sunder | to split or tear apart violently | The earthquake threatened to sunder the bridge in two.
+crush | to press or squeeze something so hard that it changes shape or breaks | He crushed the empty can with his foot.
+desecrate | to spoil or damage something sacred or precious | Vandals desecrated the old temple with graffiti.
+# Eat / Drink
+devour | to eat food quickly and hungrily | The hungry boys devoured the pizza in minutes.
+gorge | to stuff yourself with a huge amount of food | We gorged ourselves on sweets at the party.
+nibble | to take small, careful bites | The rabbit nibbled on a carrot.
+gulp | to swallow food or drink quickly and noisily | He gulped down a glass of water.
+quench | to satisfy your thirst by drinking | Nothing quenches your thirst like cold water on a hot day.
+savor | to eat slowly to enjoy every bit of the flavour | Take your time and savor the taste of the ripe mango.
+chomp | to chew food noisily and with energy | The crocodile chomped down on the fish.
+graze | to eat small amounts of food often throughout the day | Instead of eating lunch, she grazed on snacks all afternoon.
+feast | to eat a large, special meal to celebrate | After the harvest, the whole village feasted together.
+peck | to pick up small bits of food with a beak or quick taps | The chickens pecked at the grain on the ground.
+swill | to drink large amounts quickly and greedily | He swilled down the soda so fast that he burped loudly.
+# Cry / Laugh / Emotion
+sob | to cry noisily with gasping breaths | She sobbed into her pillow after the sad film.
+weep | to cry quietly because of deep sadness or pain | Fans began to weep when the singer announced her final concert.
+wail | to give a long, high-pitched cry of sadness or pain | The baby began to wail when her toy fell.
+whimper | to make small, weak, frightened sounds | The lost puppy whimpered at the door.
+snicker | to give a half-hidden, disrespectful laugh | Some students snickered when the teacher tripped.
+chuckle | to laugh quietly to yourself | Dad chuckled at the cartoon in the newspaper.
+giggle | to laugh lightly and repeatedly in a silly or nervous way | The girls giggled at the silly joke.
+cackle | to laugh in a loud, harsh, high-pitched or wild way | The witch cackled as she stirred her pot.
+guffaw | to burst into a loud, hearty laugh | Uncle Raj guffawed so loudly that the whole restaurant turned around.
+lament | to express deep sadness or regret | The fans lamented their team's terrible loss.
+howl | to give a long, loud cry of pain, sadness or laughter | The wolves howled at the moon.
+simper | to smile or laugh in a silly, fake or shy way | She simpered sweetly at the teacher, hoping to avoid detention.
+# Think / Ponder
+ponder | to think about something carefully and deeply | He pondered the riddle for hours.
+contemplate | to think about or consider something deeply | She sat by the window, contemplating her next move.
+deliberate | to think carefully about the options before deciding | The judges deliberated for an hour before choosing the winner.
+speculate | to form a theory or guess without firm evidence | Everyone began to speculate about who the new teacher would be.
+envision | to picture a future possibility clearly in your mind | She envisioned herself standing on the winner's podium.
+reflect | to think back on past experiences or lessons learned | After the match, the team reflected on their mistakes.
+ruminate | to keep turning a thought over and over in your mind | He lay awake ruminating over the argument with his friend.
+dwell | to keep thinking about something negative or in the past | Try not to dwell on your mistakes; learn from them instead.
+fathom | to fully understand something difficult or mysterious | I couldn't fathom how the magician did the trick.
+surmise | to suppose something is true without direct proof | From the muddy footprints, we surmised that the dog had come inside.
+# Shine / Sound
+glimmer | to shine faintly with a weak, flickering light | A faint light glimmered at the end of the tunnel.
+radiate | to send out heat or light in all directions | Heat radiated from the campfire.
+glint | to give off a quick, sharp flash of light | Sunlight glinted off the surface of the lake.
+dazzle | to amaze or briefly blind with brightness or beauty | The fireworks dazzled the crowd.
+resonate | to fill a space with a deep, clear, lingering sound | The bell's deep chime resonated through the hall.
+crackle | to make a series of sharp snapping and popping sounds | The fire crackled and popped in the fireplace.
+echo | to bounce back and repeat a sound off surfaces | Our voices echoed around the empty cave.
+sizzle | to make a hissing sound like food frying | The sausages sizzled in the pan.
+thrum | to make a continuous, rhythmic humming sound | The engine thrummed steadily as the boat crossed the bay.
+illuminate | to light something up brightly, or to help explain it | Lanterns illuminated the garden path.`;
+
+/* ---------------- constants ---------------- */
+const STORE = 'specktacular_v1';
+const INK = '#2b2350';
+const LEVEL_NAMES = ['', 'Speck', 'Splodge', 'Blob', 'Smudge', 'Splatter', 'Lump'];
+const LEVEL_SCALE = [0, .3, .6, .74, .84, .93, 1];
+const LEVEL_HINT = ['',
+  'Answer 10 different questions correctly to earn a speck friend. Collect 10 friends to grow!',
+  'Every correct answer lets you add a new face feature. Build your face!',
+  'Every correct answer earns an accessory. Time to get stylish!',
+  'Get all 10 questions right in one round to form your band!',
+  'Your band is on tour! Get 4 out of 5 right to sell out each city.',
+  'One last challenge: your trickiest words. Get 8 out of 10 to enter the Hall of Fame!'];
+const BODY_COLORS = ['#ff6fa8', '#7c5cff', '#22c3a6', '#ffb020', '#3fa9ff', '#ff6b4a', '#8fd14f', '#c86bff'];
+const FRIEND_COLORS = ['#ff6fa8', '#7c5cff', '#22c3a6', '#ffb020', '#3fa9ff', '#ff6b4a', '#8fd14f', '#c86bff', '#ffd23f', '#00b8d9', '#f15bb5', '#9b5de5'];
+const FEATURE_SLOTS = [
+  {key: 'eyeL', label: 'left eye', kind: 'eye'}, {key: 'eyeR', label: 'right eye', kind: 'eye'},
+  {key: 'nose', label: 'nose', kind: 'nose'}, {key: 'lips', label: 'lips', kind: 'lips'},
+  {key: 'earL', label: 'left ear', kind: 'ear'}, {key: 'earR', label: 'right ear', kind: 'ear'},
+  {key: 'hair', label: 'hair', kind: 'hair'}, {key: 'lashL', label: 'left eyelashes', kind: 'lash'},
+  {key: 'lashR', label: 'right eyelashes', kind: 'lash'}, {key: 'brows', label: 'eyebrows', kind: 'brows'}];
+const FEATURE_STYLES = {
+  eye: ['Round', 'Sleepy', 'Starry', 'Winking'], nose: ['Button', 'Pointy', 'Snout', 'Swoopy'],
+  lips: ['Smile', 'Big grin', 'Pout', 'Cheeky tongue'], ear: ['Round', 'Pointy', 'Floppy', 'Big'],
+  hair: ['Spiky', 'Curly', 'Quiff', 'Long & flowy'], lash: ['Classic', 'Long & curly', 'Bold', 'Rainbow'],
+  brows: ['Arched', 'Bushy', 'Determined', 'Surprised']};
+const ACC_SLOTS = [
+  {key: 'hat', label: 'hat'}, {key: 'shades', label: 'sunglasses'}, {key: 'bowtie', label: 'bow tie'},
+  {key: 'bag', label: 'bag'}, {key: 'necktie', label: 'neck tie'}, {key: 'necklace', label: 'necklace'},
+  {key: 'ringL', label: 'left earring'}, {key: 'ringR', label: 'right earring'}, {key: 'mole', label: 'mole'},
+  {key: 'bonus', label: 'bonus pick'}];
+const ACC_STYLES = {
+  hat: ['Top hat', 'Cap', 'Party hat', 'Beanie'], shades: ['Round', 'Stars', 'Cool shades', 'Hearts'],
+  bowtie: ['Red', 'Polka dot', 'Gold', 'Purple'], bag: ['Satchel', 'Handbag', 'Backpack', 'Gold purse'],
+  necktie: ['Blue', 'Striped', 'Green', 'Rainbow'], necklace: ['Pearls', 'Gold chain', 'Candy beads', 'Heart pendant'],
+  ringL: ['Gold hoop', 'Pearl', 'Star', 'Diamond'], ringR: ['Gold hoop', 'Pearl', 'Star', 'Diamond'],
+  mole: ['Left cheek', 'Right cheek', 'By the lips', 'Forehead'], bonus: ['Crown', 'Cape', 'Scarf', 'Sparkle aura']};
+const INSTRUMENTS = {guitar: ['🎸', 'Guitar'], drums: ['🥁', 'Drums'], keyboard: ['🎹', 'Keyboard'], mic: ['🎤', 'Microphone'], bass: ['🎻', 'Bass'], sax: ['🎷', 'Saxophone'], trumpet: ['🎺', 'Trumpet']};
+const PLAYER_INSTRUMENTS = ['guitar', 'drums', 'keyboard', 'mic', 'bass'];
+const BAND_NAMES = ['The Speck-tacles', 'Blob Squad', 'Splat Attack', 'The Lumpy Legends', 'Vocab Vibes', 'The Word Nerds', 'The Synonym Rollers', 'Definition Dynamite', 'The Smudge Sound', 'Thesaurus Rex'];
+const CITIES = [{n: 'Singapore', e: '🦁', x: 80, y: 205}, {n: 'Tokyo', e: '🗼', x: 205, y: 90}, {n: 'Sydney', e: '🦘', x: 325, y: 210}, {n: 'London', e: '💂', x: 445, y: 85}, {n: 'New York', e: '🗽', x: 565, y: 180}];
+const PRAISE = ['Brilliant!', 'Spot on!', 'Specktacular!', 'You nailed it!', 'Wonderful!', 'Super!', 'Yes! Great thinking!'];
+const ENCOURAGE = ["Not quite, and that's okay!", 'Good try! Here is the answer:', "Almost! Let's learn this one:", 'Nice effort! This one will come back later.'];
+
+/* ---------------- state ---------------- */
+function defaultState() { return {profiles: {}, current: null, settings: {pin: '1234', muted: false, wordText: null, inactiveSets: []}, hof: [], sessions: {}, dirty: {}}; }
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE));
+    if (s && s.profiles) {
+      const d = defaultState();
+      s.settings = Object.assign(d.settings, s.settings || {}); s.hof = s.hof || []; s.sessions = s.sessions || {}; s.dirty = s.dirty || {};
+      return s;
+    }
+  } catch (e) {}
+  return defaultState();
+}
+let S = loadState();
+function writeLocal() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { console.warn('Save failed', e); } }
+// Saves on this device straight away, then uploads the current player to Supabase (if set up).
+function save() {
+  const p = P();
+  if (p) p.savedAt = Date.now();
+  if (CLOUD && p && S.sessions[p.id]) { S.dirty[p.id] = 1; schedulePush(); }
+  writeLocal();
+}
+let WORDS = [];
+function loadWords() { WORDS = parseList(S.settings.wordText || STARTER).words; }
+function activeWords() {
+  const off = new Set(S.settings.inactiveSets || []);
+  const a = WORDS.filter(w => !off.has(w.set));
+  return a.length >= 4 ? a : WORDS;
+}
+function newProfile(name, color) {
+  return {id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, color, created: Date.now(), savedAt: Date.now(),
+    level: 1, done: false, lc: {}, friends: [], look: {f: {}, a: {}}, band: null, tour: 0, ws: {}, miss: {}, pending: null, finished: null, answered: 0};
+}
+// Fills in any missing fields on a profile that came from the server.
+function normalize(d, id) {
+  d = d || {};
+  const p = Object.assign(newProfile(d.name || 'Player', d.color || BODY_COLORS[0]), d);
+  p.id = id || d.id; p.savedAt = d.savedAt || 0;
+  p.look = Object.assign({f: {}, a: {}}, p.look || {});
+  return p;
+}
+function P() { return S.profiles[S.current] || null; }
+function lookOf(p) { return {color: p.color, f: p.look.f, a: p.look.a}; }
+
+let VIEW = 'home';
+let cur = freshCur();
+function freshCur() { return {q: null, answered: false, round: null, recent: [], practice: false, note: ''}; }
+
+/* ---------------- cloud saving (Supabase) ---------------- */
+const CLOUD = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+async function rpc(fn, args) {
+  const r = await fetch(SUPABASE_URL.replace(/\/+$/, '') + '/rest/v1/rpc/' + fn, {
+    method: 'POST',
+    // Older 'anon' keys (eyJ...) also go in the Authorization header; newer 'sb_publishable_' keys only go in apikey.
+    headers: Object.assign({apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json'}, /^eyJ/.test(SUPABASE_ANON_KEY) ? {Authorization: 'Bearer ' + SUPABASE_ANON_KEY} : {}),
+    body: JSON.stringify(args || {})
+  });
+  if (!r.ok) { const e = new Error('Server error ' + r.status); e.code = 'HTTP'; e.detail = await r.text().catch(() => ''); console.warn(fn, e.detail); throw e; }
+  const j = await r.json();
+  if (j && j.error) { const e = new Error(j.error); e.code = j.error; throw e; }
+  return j;
+}
+function withTimeout(promise, ms) { return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), {code: 'TIMEOUT'})), ms))]); }
+function netMsg(e) {
+  if (e && (e.code === 'HTTP' || e.code === 'TIMEOUT' || e instanceof TypeError)) return "Can't reach the server. Check the internet connection and try again.";
+  return 'Something went wrong: ' + (e && e.message);
+}
+let syncStatus = CLOUD ? 'saved' : 'local', pushTimer = null, pushing = false;
+const SYNC_LABEL = {saved: ['☁️ Saved', 'Your progress is saved online.'], saving: ['⏳ Saving', 'Saving your progress online…'],
+  offline: ['📴 Offline', "No internet right now. Progress is saved on this device and will upload when you're back online."],
+  local: ['💾 This device', 'Progress is saved in this browser only.']};
+function syncChip() { const [t, title] = SYNC_LABEL[syncStatus]; return `<span class="chip" id="sync" title="${title}">${t}</span>`; }
+function setSync(s) { syncStatus = s; const el = $('#sync'); if (el) el.outerHTML = syncChip(); }
+function schedulePush(delay = 700) { if (!CLOUD) return; clearTimeout(pushTimer); pushTimer = setTimeout(pushDirty, delay); }
+async function pushDirty() {
+  if (!CLOUD || pushing) return;
+  Object.keys(S.dirty).forEach(id => { if (!S.sessions[id] || !S.profiles[id]) delete S.dirty[id]; });
+  const ids = Object.keys(S.dirty);
+  if (!ids.length) { if (syncStatus !== 'saved') setSync('saved'); return; }
+  pushing = true; setSync('saving');
+  let failed = false;
+  for (const id of ids) {
+    const sent = S.profiles[id].savedAt;
+    try {
+      await withTimeout(rpc('spk_save', {p_id: id, p_token: S.sessions[id], p_data: S.profiles[id]}), 15000);
+      if (S.profiles[id] && S.profiles[id].savedAt === sent) delete S.dirty[id];
+    } catch (e) {
+      if (e.code === 'BAD_TOKEN') {
+        const nm = S.profiles[id] ? S.profiles[id].name : 'This player';
+        const wasCurrent = S.current === id;
+        forgetPlayer(id);
+        alert(`${nm} isn't on the server any more (your teacher may have removed this player).`);
+        if (wasCurrent) go('home');
+      } else failed = true;
+    }
+  }
+  pushing = false; writeLocal();
+  if (failed) { setSync('offline'); schedulePush(20000); }
+  else if (Object.keys(S.dirty).length) schedulePush(300);
+  else setSync('saved');
+}
+function forgetPlayer(id) { delete S.sessions[id]; delete S.profiles[id]; delete S.dirty[id]; if (S.current === id) S.current = null; writeLocal(); }
+window.addEventListener('online', () => schedulePush(100));
+
+/* ---------------- helpers ---------------- */
+const $ = s => document.querySelector(s);
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function rand(a) { return a[Math.floor(Math.random() * a.length)]; }
+function weighted(arr, wf) {
+  const ws = arr.map(wf); let t = ws.reduce((a, b) => a + b, 0), r = Math.random() * t;
+  for (let i = 0; i < arr.length; i++) { r -= ws[i]; if (r <= 0) return arr[i]; }
+  return arr[arr.length - 1];
+}
+function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function fmtDate(t) { return new Date(t).toLocaleDateString(undefined, {day: 'numeric', month: 'long', year: 'numeric'}); }
+function n1(x) { return Math.round(x * 10) / 10; }
+
+/* ---------------- word list parsing ---------------- */
+function blankRegex(w) {
+  const alts = [escRe(w) + '[a-z]*'];
+  if (/e$/i.test(w)) alts.push(escRe(w.slice(0, -1)) + '[a-z]+');
+  if (/y$/i.test(w)) alts.push(escRe(w.slice(0, -1)) + 'i[a-z]+');
+  return new RegExp('\\b(' + alts.join('|') + ')\\b', 'i');
+}
+function blankParts(word) {
+  const m = word.e.match(blankRegex(word.w));
+  if (!m) return null;
+  return {before: word.e.slice(0, m.index), match: m[0], after: word.e.slice(m.index + m[0].length)};
+}
+function canBlank(word) { return !!blankParts(word); }
+function parseList(text) {
+  const words = [], warnings = [], seen = new Set(); let set = 'Word list';
+  String(text || '').split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line) return;
+    if (line.startsWith('#')) { set = line.replace(/^#+/, '').trim() || 'Word list'; return; }
+    const parts = line.split('|').map(s => s.trim());
+    if (parts.length < 3 || !parts[0] || !parts[1] || !parts[2]) { warnings.push(`Line ${i + 1}: needs "word | definition | example". Skipped: "${line.slice(0, 60)}"`); return; }
+    const w = {w: parts[0], d: parts[1], e: parts[2], set: parts[3] || set};
+    const key = w.w.toLowerCase();
+    if (seen.has(key)) { warnings.push(`Line ${i + 1}: "${w.w}" is already in the list. Skipped the duplicate.`); return; }
+    seen.add(key);
+    if (!canBlank(w)) warnings.push(`Line ${i + 1}: the example for "${w.w}" doesn't contain the word, so it won't be used for fill-in-the-blank questions.`);
+    words.push(w);
+  });
+  return {words, warnings};
+}
+function parseCSV(text) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += ch;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim()));
+}
+function csvToList(text) {
+  const rows = parseCSV(text.replace(/^﻿/, ''));
+  if (!rows.length) return '';
+  let idx = {w: 0, d: 1, e: 2, s: 3}, start = 0;
+  const head = rows[0].map(c => c.trim().toLowerCase());
+  if (head.includes('word')) {
+    start = 1;
+    idx = {w: head.indexOf('word'), d: head.findIndex(h => h.startsWith('def')), e: head.findIndex(h => h.startsWith('ex') || h.startsWith('sentence') || h.startsWith('usage')), s: head.findIndex(h => h === 'set' || h === 'topic')};
+  }
+  const clean = s => String(s || '').replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
+  return rows.slice(start).map(r => [r[idx.w], r[idx.d], r[idx.e]].map(clean).join(' | ') + (idx.s >= 0 && r[idx.s] ? ' | ' + clean(r[idx.s]) : '')).join('\n');
+}
+function listSets() { const out = []; WORDS.forEach(w => { if (!out.includes(w.set)) out.push(w.set); }); return out; }
+
+/* ---------------- sound ---------------- */
+let AC = null;
+function tone(freq, dur, type = 'sine', when = 0, vol = .14) {
+  if (S.settings.muted) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + .05);
+  } catch (e) {}
+}
+const sfx = {
+  correct() { tone(660, .15, 'triangle'); tone(990, .25, 'triangle', .11); },
+  wrong() { tone(330, .22, 'sine', 0, .1); tone(262, .3, 'sine', .14, .1); },
+  level() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .32, 'triangle', i * .11)); },
+  pick() { tone(880, .08, 'square', 0, .05); tone(1320, .1, 'square', .07, .05); },
+  friend() { [1175, 1480, 1760, 2350].forEach((f, i) => tone(f, .14, 'sine', i * .07, .1)); },
+  concert() { [392, 392, 523, 494, 440, 392, 523, 659].forEach((f, i) => { tone(f, .22, 'sawtooth', i * .2, .05); tone(f / 2, .2, 'triangle', i * .2, .08); }); }
+};
+
+/* ---------------- confetti ---------------- */
+function confetti(n = 170) {
+  const c = $('#confetti'), x = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#ff6fa8', '#7c5cff', '#22c3a6', '#ffd23f', '#3fa9ff', '#ff6b4a'];
+  const ps = Array.from({length: n}, () => ({x: Math.random() * c.width, y: -20 - Math.random() * c.height * .5, vx: (Math.random() - .5) * 4, vy: 2 + Math.random() * 4, r: Math.random() * 6.28, vr: (Math.random() - .5) * .3, s: 6 + Math.random() * 8, c: rand(cols)}));
+  const t0 = performance.now();
+  (function f(t) {
+    x.clearRect(0, 0, c.width, c.height);
+    ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .05; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+    if (t - t0 < 4200) requestAnimationFrame(f); else x.clearRect(0, 0, c.width, c.height);
+  })(t0);
+}
+
+/* =====================================================================
+   CHARACTER DRAWING (all inline SVG)
+   ===================================================================== */
+const BODY = 'M100,50 C142,48 165,82 163,120 C161,158 136,177 100,177 C63,177 37,158 37,120 C37,82 58,52 100,50Z';
+function f1(v) { return Math.round(v * 10) / 10; }
+function star(cx, cy, r1, r2, n = 5) {
+  let d = '';
+  for (let i = 0; i < n * 2; i++) { const r = i % 2 ? r2 : r1, a = Math.PI * i / n - Math.PI / 2; d += (i ? 'L' : 'M') + f1(cx + r * Math.cos(a)) + ',' + f1(cy + r * Math.sin(a)); }
+  return d + 'Z';
+}
+function heart(cx, cy, s) { return `M${cx},${cy + s * .9} C${cx - s * 1.6},${cy - s * .2} ${cx - s * .6},${cy - s * 1.3} ${cx},${cy - s * .4} C${cx + s * .6},${cy - s * 1.3} ${cx + s * 1.6},${cy - s * .2} ${cx},${cy + s * .9}Z`; }
+function mir(s) { return `<g transform="translate(200,0) scale(-1,1)">${s}</g>`; }
+function side(fn, l, r, ...args) { let o = ''; if (l != null) o += fn(l, ...args); if (r != null) o += mir(fn(r, ...args)); return o; }
+
+function eyeSVG(s, c) {
+  const x = 78, y = 105;
+  if (s === 0) return `<circle cx="${x}" cy="${y}" r="13" fill="#fff" stroke="${INK}" stroke-width="2.5"/><circle cx="${x + 2}" cy="${y + 2}" r="6.5" fill="${INK}"/><circle cx="${x + 4.5}" cy="${y - 1}" r="2.2" fill="#fff"/>`;
+  if (s === 1) return `<circle cx="${x}" cy="${y}" r="13" fill="#fff" stroke="${INK}" stroke-width="2.5"/><circle cx="${x + 1}" cy="${y + 5}" r="5.5" fill="${INK}"/><path d="M${x - 13},${y} A13,13 0 0 1 ${x + 13},${y} Z" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`;
+  if (s === 2) return `<path d="${star(x, y, 16, 7)}" fill="#ffd23f" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  return `<path d="M${x - 12},${y - 2} Q${x},${y + 10} ${x + 12},${y - 2}" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+}
+function lashSVG(s) {
+  const x = 78, y = 105, angs = s === 3 ? [-170, -145, -120, -95] : [-160, -130, -100], cols = ['#ff5a5f', '#ffd23f', '#22c3a6', '#7c5cff'];
+  return angs.map((a, i) => {
+    const r = Math.PI * a / 180, r1 = 13, r2 = s === 1 ? 24 : s === 2 ? 19 : 20;
+    const x1 = x + r1 * Math.cos(r), y1 = y + r1 * Math.sin(r), x2 = x + r2 * Math.cos(r), y2 = y + r2 * Math.sin(r);
+    if (s === 1) { const cx = x2 + 5 * Math.cos(r + 1.3), cy = y2 + 5 * Math.sin(r + 1.3); return `<path d="M${f1(x1)},${f1(y1)} Q${f1(x2)},${f1(y2)} ${f1(cx)},${f1(cy)}" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>`; }
+    return `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${s === 3 ? cols[i] : INK}" stroke-width="${s === 2 ? 5 : 3}" stroke-linecap="round"/>`;
+  }).join('');
+}
+function browSVG(s) {
+  const x = 78, y = 105, st = 'fill="none" stroke="#3a2a1a" stroke-linecap="round"';
+  if (s === 0) return `<path d="M${x - 13},${y - 25} Q${x},${y - 36} ${x + 13},${y - 26}" ${st} stroke-width="4"/>`;
+  if (s === 1) return `<path d="M${x - 14},${y - 27} Q${x},${y - 31} ${x + 14},${y - 28}" ${st} stroke-width="8"/>`;
+  if (s === 2) return `<path d="M${x - 13},${y - 33} L${x + 13},${y - 24}" ${st} stroke-width="5"/>`;
+  return `<path d="M${x - 12},${y - 31} Q${x},${y - 46} ${x + 12},${y - 32}" ${st} stroke-width="4"/>`;
+}
+function earSVG(s, c) {
+  const st = `fill="${c}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
+  if (s === 0) return `<circle cx="40" cy="108" r="17" ${st}/><circle cx="40" cy="108" r="8" fill="rgba(0,0,0,.18)"/>`;
+  if (s === 1) return `<path d="M50,96 L12,74 L46,132 Z" ${st}/><path d="M44,102 L25,89 L42,121Z" fill="rgba(0,0,0,.15)"/>`;
+  if (s === 2) return `<ellipse cx="34" cy="128" rx="12" ry="26" transform="rotate(28 34 128)" ${st}/>`;
+  return `<circle cx="28" cy="104" r="25" ${st}/><circle cx="28" cy="104" r="13" fill="rgba(0,0,0,.18)"/>`;
+}
+function noseSVG(s) {
+  if (s === 0) return '<circle cx="100" cy="124" r="6.5" fill="rgba(0,0,0,.22)"/>';
+  if (s === 1) return `<path d="M100,112 L109,129 L98,129" fill="none" stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if (s === 2) return `<ellipse cx="100" cy="125" rx="13" ry="9" fill="#ffb3c7" stroke="${INK}" stroke-width="2.5"/><ellipse cx="95" cy="125" rx="2.5" ry="3.5" fill="${INK}"/><ellipse cx="105" cy="125" rx="2.5" ry="3.5" fill="${INK}"/>`;
+  return `<path d="M98,110 Q114,128 95,131" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+}
+function lipsSVG(s) {
+  if (s === 0) return `<path d="M84,141 Q100,157 116,141" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+  if (s === 1) return `<path d="M80,139 Q100,170 120,139 Z" fill="#5a1a2a" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M84,140 L116,140 L113,146 L87,146Z" fill="#fff"/>`;
+  if (s === 2) return '<ellipse cx="100" cy="142" rx="12" ry="5.5" fill="#ff4f7b"/><ellipse cx="100" cy="149" rx="11" ry="5.5" fill="#e8325f"/><path d="M89,145.5 Q100,143 111,145.5" stroke="#9e1238" stroke-width="1.5" fill="none"/>';
+  return `<path d="M93,147 Q100,163 107,147 Z" fill="#ff6b8b" stroke="${INK}" stroke-width="2"/><path d="M84,141 Q100,154 116,141" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+}
+function hairSVG(s) {
+  if (s === 0) return `<path d="M62,64 L68,30 L82,56 L92,22 L100,52 L110,22 L118,56 L132,30 L138,64 Q100,48 62,64Z" fill="#2d2a6e" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if (s === 1) return [[70, 60], [84, 47], [100, 42], [116, 47], [130, 60], [92, 56], [108, 56]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="12" fill="#8b4a2b" stroke="${INK}" stroke-width="2.5"/>`).join('');
+  if (s === 2) return `<path d="M68,62 Q72,24 116,28 Q140,30 124,46 Q106,38 100,58 Q84,52 68,62Z" fill="#f2c94c" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  return `<path d="M50,112 Q44,46 100,43 Q156,46 150,112 L148,156 Q144,80 100,64 Q56,80 52,156 Z" fill="#e0457b" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+}
+function hatSVG(s) {
+  if (s === 0) return `<rect x="72" y="2" width="56" height="48" rx="4" fill="#222" stroke="${INK}" stroke-width="2.5"/><rect x="72" y="36" width="56" height="9" fill="#e0457b"/><rect x="56" y="46" width="88" height="10" rx="5" fill="#222" stroke="${INK}" stroke-width="2.5"/>`;
+  if (s === 1) return `<path d="M62,60 Q62,18 100,18 Q138,18 138,60 Z" fill="#e63946" stroke="${INK}" stroke-width="2.5"/><path d="M122,54 L170,58 Q166,66 122,64Z" fill="#b71c1c" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="100" cy="18" r="4" fill="#b71c1c"/>`;
+  if (s === 2) return `<path d="M72,58 L100,-6 L128,58 Z" fill="#ffd23f" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="92" cy="40" r="4" fill="#7c5cff"/><circle cx="108" cy="30" r="4" fill="#22c3a6"/><circle cx="100" cy="15" r="3.5" fill="#ff6fa8"/><circle cx="100" cy="-8" r="8" fill="#ff6fa8" stroke="${INK}" stroke-width="2.5"/>`;
+  return `<path d="M62,60 Q62,16 100,16 Q138,16 138,60 Z" fill="#3fa9ff" stroke="${INK}" stroke-width="2.5"/><rect x="57" y="50" width="86" height="15" rx="7" fill="#1d6fd1" stroke="${INK}" stroke-width="2.5"/><circle cx="100" cy="14" r="10" fill="#fff" stroke="${INK}" stroke-width="2.5"/>`;
+}
+function shadesSVG(s) {
+  const br = `<path d="M92,104 Q100,98 108,104" fill="none" stroke="${INK}" stroke-width="3"/>`;
+  if (s === 0) return `<circle cx="78" cy="105" r="16" fill="#1a1a2e" stroke="${INK}" stroke-width="3"/><circle cx="122" cy="105" r="16" fill="#1a1a2e" stroke="${INK}" stroke-width="3"/>${br}<path d="M70,98 L76,96" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M114,98 L120,96" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+  if (s === 1) return `<path d="${star(78, 106, 20, 9)}" fill="#ff6fa8" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="${star(122, 106, 20, 9)}" fill="#ff6fa8" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>${br}`;
+  if (s === 2) return `<rect x="58" y="95" width="36" height="21" rx="5" fill="#1a1a2e" stroke="${INK}" stroke-width="3"/><rect x="106" y="95" width="36" height="21" rx="5" fill="#1a1a2e" stroke="${INK}" stroke-width="3"/><path d="M94,102 L106,102" stroke="${INK}" stroke-width="3"/><path d="M63,100 L71,100" stroke="#7fd3ff" stroke-width="3" stroke-linecap="round"/><path d="M111,100 L119,100" stroke="#7fd3ff" stroke-width="3" stroke-linecap="round"/>`;
+  return `<path d="${heart(78, 105, 13)}" fill="#e63946" stroke="${INK}" stroke-width="2.5"/><path d="${heart(122, 105, 13)}" fill="#e63946" stroke="${INK}" stroke-width="2.5"/>${br}`;
+}
+function bowtieSVG(s) {
+  const col = ['#e63946', '#ff6fa8', '#ffc300', '#7c5cff'][s];
+  let dots = s === 1 ? '<circle cx="89" cy="157" r="2" fill="#fff"/><circle cx="88" cy="165" r="2" fill="#fff"/><circle cx="111" cy="157" r="2" fill="#fff"/><circle cx="112" cy="165" r="2" fill="#fff"/>' : '';
+  return `<path d="M100,161 L83,151 L83,171 Z M100,161 L117,151 L117,171 Z" fill="${col}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>${dots}<circle cx="100" cy="161" r="5" fill="${col}" stroke="${INK}" stroke-width="2.5"/>`;
+}
+function necktieSVG(s) {
+  const col = ['#1d6fd1', '#e63946', '#2a9d8f', '#ff6fa8'][s];
+  let extra = '';
+  if (s === 1) extra = '<path d="M96,172 L106,166 M95,180 L107,173 M94,188 L106,182" stroke="#fff" stroke-width="3"/>';
+  if (s === 3) extra = '<path d="M97,170 L103,170" stroke="#ffd23f" stroke-width="4"/><path d="M96,177 L104,177" stroke="#22c3a6" stroke-width="4"/><path d="M95,184 L105,184" stroke="#7c5cff" stroke-width="4"/>';
+  return `<path d="M95,163 L105,163 L110,186 L100,194 L90,186 Z" fill="${col}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>${extra}<path d="M94,157 L106,157 L104,166 L96,166Z" fill="${col}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+}
+function necklaceSVG(s) {
+  const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push([66 + 68 * t, 154 + 14 * Math.sin(Math.PI * t)]); }
+  if (s === 0) return pts.map(([x, y]) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="4.5" fill="#fffaf0" stroke="${INK}" stroke-width="1.5"/>`).join('');
+  if (s === 2) { const cs = ['#ff6fa8', '#ffd23f', '#22c3a6', '#7c5cff', '#3fa9ff']; return pts.map(([x, y], i) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="5" fill="${cs[i % 5]}" stroke="${INK}" stroke-width="1.5"/>`).join(''); }
+  const chain = `<path d="M66,154 Q100,184 134,154" fill="none" stroke="#e0a800" stroke-width="3.5"/>`;
+  if (s === 1) return chain + `<path d="M66,154 Q100,184 134,154" fill="none" stroke="#fff3b0" stroke-width="1.5" stroke-dasharray="3 4"/>`;
+  return chain + `<path d="${heart(100, 174, 7)}" fill="#e63946" stroke="${INK}" stroke-width="2"/>`;
+}
+function bagSVG(s) {
+  const col = ['#8b5a2b', '#9b5de5', '#1d6fd1', '#f2c94c'][s];
+  let o = `<path d="M118,56 Q152,88 160,140" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M118,56 Q152,88 160,140" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`;
+  o += `<rect x="144" y="136" width="38" height="32" rx="7" fill="${col}" stroke="${INK}" stroke-width="2.5"/>`;
+  if (s === 0) o += `<path d="M144,146 L182,146" stroke="${INK}" stroke-width="2.5"/><rect x="159" y="143" width="8" height="8" fill="#ffd23f" stroke="${INK}" stroke-width="1.5"/>`;
+  if (s === 1) o += `<circle cx="163" cy="152" r="5" fill="#ffd23f" stroke="${INK}" stroke-width="1.5"/>`;
+  if (s === 2) o += `<rect x="150" y="150" width="26" height="13" rx="4" fill="#3fa9ff" stroke="${INK}" stroke-width="2"/>`;
+  if (s === 3) o += `<path d="${star(163, 152, 7, 3)}" fill="#fff"/>`;
+  return o;
+}
+const EAR_BOTTOM = [[40, 126], [44, 132], [22, 152], [26, 130]];
+function earringSVG(s, earStyle) {
+  const [x, y0] = EAR_BOTTOM[earStyle == null ? 0 : earStyle], y = y0 + 6;
+  if (s === 0) return `<circle cx="${x}" cy="${y + 4}" r="7" fill="none" stroke="#e0a800" stroke-width="3.5"/>`;
+  if (s === 1) return `<circle cx="${x}" cy="${y + 2}" r="5.5" fill="#fffaf0" stroke="${INK}" stroke-width="1.5"/>`;
+  if (s === 2) return `<line x1="${x}" y1="${y - 4}" x2="${x}" y2="${y + 3}" stroke="${INK}" stroke-width="1.5"/><path d="${star(x, y + 9, 8, 3.5)}" fill="#ffd23f" stroke="${INK}" stroke-width="1.5"/>`;
+  return `<path d="M${x},${y - 2} L${x + 6},${y + 6} L${x},${y + 15} L${x - 6},${y + 6} Z" fill="#7fe7ff" stroke="${INK}" stroke-width="1.5"/>`;
+}
+function moleSVG(s) { const p = [[66, 130], [134, 130], [117, 151], [100, 80]][s]; return `<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="#5a3a22"/>`; }
+function charSVG(look, level, cls = 'char', scaleOverride, vb = '-20 -45 240 240') {
+  const c = look.color || '#ff6fa8', f = look.f || {}, a = look.a || {};
+  const s = scaleOverride || LEVEL_SCALE[Math.max(1, Math.min(level, 6))];
+  let back = '', front = '';
+  if (a.bonus === 1) back += `<path d="M58,92 Q100,104 142,92 L172,188 Q100,198 28,188Z" fill="#c1121f" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+  back += side(earSVG, f.earL, f.earR, c);
+  const body = `<path d="${BODY}" fill="${c}" stroke="${INK}" stroke-width="3.5"/><ellipse cx="72" cy="76" rx="13" ry="8" fill="#fff" opacity=".45" transform="rotate(-35 72 76)"/>`;
+  if (f.hair != null) front += hairSVG(f.hair);
+  if (a.mole != null) front += moleSVG(a.mole);
+  front += side(eyeSVG, f.eyeL, f.eyeR, c);
+  front += side(lashSVG, f.lashL, f.lashR);
+  if (f.brows != null) front += browSVG(f.brows) + mir(browSVG(f.brows));
+  if (f.nose != null) front += noseSVG(f.nose);
+  if (f.lips != null) front += lipsSVG(f.lips);
+  if (a.shades != null) front += shadesSVG(a.shades);
+  if (a.ringL != null) front += earringSVG(a.ringL, f.earL);
+  if (a.ringR != null) front += mir(earringSVG(a.ringR, f.earR));
+  if (a.bonus === 2) front += `<path d="M44,150 Q100,170 156,150 L158,162 Q100,182 42,162 Z" fill="#2a9d8f" stroke="${INK}" stroke-width="2.5"/><path d="M128,164 L136,192 L148,190 L140,160" fill="#2a9d8f" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M60,158 L64,166 M80,163 L83,171 M120,165 L118,173" stroke="#ffd23f" stroke-width="3"/>`;
+  if (a.necklace != null) front += necklaceSVG(a.necklace);
+  if (a.necktie != null) front += necktieSVG(a.necktie);
+  if (a.bowtie != null) front += bowtieSVG(a.bowtie);
+  if (a.bag != null) front += bagSVG(a.bag);
+  if (a.hat != null) front += hatSVG(a.hat);
+  if (a.bonus === 0) { const top = a.hat === 2 ? -36 : a.hat === 0 ? -22 : a.hat != null ? -10 : 24; front += `<path d="M76,${top + 26} L76,${top} L88,${top + 13} L100,${top - 6} L112,${top + 13} L124,${top} L124,${top + 26} Z" fill="#ffc300" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="100" cy="${top + 18}" r="3.5" fill="#e63946"/><circle cx="85" cy="${top + 19}" r="2.5" fill="#3fa9ff"/><circle cx="115" cy="${top + 19}" r="2.5" fill="#3fa9ff"/>`; }
+  if (a.bonus === 3) front += [[22, 60, 9], [180, 70, 11], [12, 140, 7], [190, 150, 8], [150, 20, 7], [45, 20, 6]].map(([x, y, r]) => `<path d="${star(x, y, r, r / 2.4)}" fill="#ffd23f" stroke="${INK}" stroke-width="1.5"><animate attributeName="opacity" values="1;.2;1" dur="${1 + (x % 5) / 4}s" repeatCount="indefinite"/></path>`).join('');
+  return `<svg class="${cls}" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Your character"><ellipse cx="100" cy="180" rx="${f1(70 * s)}" ry="${f1(7 * Math.max(s, .5))}" fill="rgba(43,35,80,.15)"/><g class="bob"><g transform="translate(100,178) scale(${s}) translate(-100,-178)">${back}${body}${front}</g></g></svg>`;
+}
+function speckSVG(color, size = 34) {
+  return `<svg viewBox="0 0 40 40" width="${size}" height="${size}"><circle cx="20" cy="22" r="15" fill="${color}" stroke="${INK}" stroke-width="2.5"/><circle cx="15" cy="20" r="2.4" fill="${INK}"/><circle cx="25" cy="20" r="2.4" fill="${INK}"/><path d="M15,27 Q20,31 25,27" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/></svg>`;
+}
+function logoHTML(cls = '') {
+  const cols = ['#ff6fa8', '#7c5cff', '#22c3a6', '#ffb020', '#3fa9ff', '#ff6b4a'];
+  return `<div class="logo ${cls}">${'SPECKTACULAR'.split('').map((ch, i) => `<span style="color:${cols[i % 6]};animation-delay:${i * .12}s">${ch}</span>`).join('')}</div>`;
+}
+
+/* =====================================================================
+   QUESTIONS
+   ===================================================================== */
+function wordOf(qid) { const k = qid.lastIndexOf('|'); return [qid.slice(0, k), qid.slice(k + 1)]; }
+function findWord(w) { return activeWords().find(x => x.w === w) || WORDS.find(x => x.w === w); }
+function allQids() { const out = []; for (const w of activeWords()) { out.push(w.w + '|d2w', w.w + '|w2d'); if (canBlank(w)) out.push(w.w + '|use'); } return out; }
+function similar(a, b) {
+  a = a.toLowerCase(); b = b.toLowerCase();
+  if (a.includes(b) || b.includes(a)) return true;
+  return a.length >= 4 && b.length >= 4 && a.slice(0, 4) === b.slice(0, 4);
+}
+function pickDistractors(word, type, n = 3) {
+  const all = activeWords().filter(x => x.w !== word.w && !similar(x.w, word.w) && x.d !== word.d);
+  if (type === 'use') { const other = all.filter(x => x.set !== word.set); return shuffle(other.length >= n ? other : all).slice(0, n); }
+  const same = shuffle(all.filter(x => x.set === word.set)), rest = shuffle(all.filter(x => x.set !== word.set));
+  const picked = same.slice(0, 1);
+  for (const x of rest) { if (picked.length >= n) break; picked.push(x); }
+  for (const x of same.slice(1)) { if (picked.length >= n) break; picked.push(x); }
+  return picked;
+}
+function buildQ(qid) {
+  const [w, type] = wordOf(qid), word = findWord(w);
+  if (!word || (type === 'use' && !canBlank(word))) { const pool = allQids(); return buildQ(rand(pool)); }
+  const ds = pickDistractors(word, type);
+  let options, prompt, sub, label;
+  if (type === 'w2d') {
+    options = shuffle([{label: word.d, correct: true}, ...ds.map(d => ({label: d.d}))]);
+    prompt = `<span class="word">${esc(word.w)}</span>`; sub = 'What does this word mean?'; label = '📘 Word → meaning';
+  } else if (type === 'd2w') {
+    options = shuffle([{label: word.w, correct: true}, ...ds.map(d => ({label: d.w}))]);
+    prompt = `“${esc(word.d)}”`; sub = 'Which word has this meaning?'; label = '🔎 Meaning → word';
+  } else {
+    const b = blankParts(word);
+    options = shuffle([{label: word.w, correct: true}, ...ds.map(d => ({label: d.w}))]);
+    prompt = `${esc(b.before)}<span class="blank">&nbsp;</span>${esc(b.after)}`; sub = 'Which word fits the gap? (It may change form, like adding -ed or -ing.)'; label = '✏️ Fill the gap';
+  }
+  return {qid, type, word, options, prompt, sub, label, long: type === 'w2d'};
+}
+function qWeight(p, qid) {
+  const [w, t] = wordOf(qid), s = p.ws[w];
+  let wt = 1;
+  if (!s || !s.t[t]) wt += 1.5;
+  if (p.miss[qid]) wt += 2;
+  return wt;
+}
+function setQ(qid) { cur.q = buildQ(qid); cur.answered = false; cur.recent.push(cur.q.word.w); if (cur.recent.length > 12) cur.recent.shift(); }
+function newLadderQ() {
+  const p = P(), counting = !p.done && !cur.practice && p.level <= 3;
+  const done = counting ? new Set(p.lc[p.level] || []) : new Set();
+  const avoid = new Set(cur.recent.slice(-6));
+  const qs = allQids();
+  let pool = qs.filter(q => !done.has(q) && !avoid.has(wordOf(q)[0]));
+  if (!pool.length) pool = qs.filter(q => !done.has(q));
+  if (!pool.length) pool = qs.filter(q => !avoid.has(wordOf(q)[0]));
+  if (!pool.length) pool = qs;
+  setQ(weighted(pool, q => qWeight(p, q)));
+}
+function typesFor(word) { return canBlank(word) ? ['d2w', 'w2d', 'use'] : ['d2w', 'w2d']; }
+function pickRoundQids(n, kind) {
+  const p = P();
+  if (kind === 'final') {
+    const ranked = activeWords().map(w => { const s = p.ws[w.w] || {c: 0, w: 0}; return {w, score: s.w * 2 - s.c + Math.random() * .9}; }).sort((a, b) => b.score - a.score).slice(0, n);
+    return shuffle(ranked).map(x => x.w.w + '|' + rand(typesFor(x.w)));
+  }
+  const chosen = [], usedW = new Set(cur.recent.slice(-4));
+  let pool = allQids();
+  for (let i = 0; i < n; i++) {
+    let cand = pool.filter(q => !usedW.has(wordOf(q)[0]));
+    if (!cand.length) cand = pool;
+    const q = weighted(cand, x => qWeight(p, x));
+    chosen.push(q); usedW.add(wordOf(q)[0]);
+  }
+  return chosen;
+}
+function recordAnswer(p, q, ok) {
+  const s = p.ws[q.word.w] || (p.ws[q.word.w] = {c: 0, w: 0, t: {}});
+  p.answered = (p.answered || 0) + 1;
+  if (ok) { s.c++; s.t[q.type] = 1; } else { s.w++; p.miss[q.qid] = (p.miss[q.qid] || 0) + 1; }
+}
+function isMastered(p, w) { const s = p.ws[w]; return !!(s && Object.keys(s.t).length >= 2); }
+function masteredCount(p) { return activeWords().filter(w => isMastered(p, w.w)).length; }
+
+/* =====================================================================
+   SCREENS
+   ===================================================================== */
+function go(v) { VIEW = v; closeModal(); render(); window.scrollTo(0, 0); }
+function render() {
+  const p = P();
+  if (VIEW !== 'home' && VIEW !== 'hof' && VIEW !== 'teacher' && !p) VIEW = 'home';
+  ({home: renderHome, game: renderGame, words: renderWords, wardrobe: renderWardrobe, hof: renderHof, teacher: renderTeacher})[VIEW]();
+}
+
+/* ---------- home ---------- */
+let newColor = BODY_COLORS[0], busy = false;
+function homePlayers() { return Object.values(S.profiles).filter(p => !CLOUD || S.sessions[p.id]).sort((a, b) => a.name.localeCompare(b.name)); }
+function renderHome() {
+  const ps = homePlayers();
+  $('#app').innerHTML = `<div class="wrap">
+    <div class="center">${logoHTML()}<p style="font-size:20px;font-weight:800;margin:0 0 18px">Grow from a tiny speck into a vocabulary legend!</p></div>
+    <div class="game home-grid">
+      <div class="card">
+        <h2 style="margin-top:0">👋 Who's playing?</h2>
+        ${ps.length ? `<div class="profiles">${ps.map(p => `<div class="pcard-wrap"><button class="pcard" onclick="choose('${p.id}')">${charSVG(lookOf(p), p.done ? 6 : p.level, 'mini', p.level === 1 && !p.done ? .45 : 0)}${esc(p.name)}<small>${p.done ? '🏆 Hall of Famer' : 'Level ' + p.level + ' · ' + LEVEL_NAMES[p.level]}</small></button>${CLOUD ? `<button class="pc-x" title="Remove from this device" aria-label="Remove ${esc(p.name)} from this device" onclick="removeFromDevice('${p.id}')">✕</button>` : ''}</div>`).join('')}</div>`
+          : `<p class="muted">${CLOUD ? 'No players on this device yet. Make a new player, or log in below.' : 'No players yet. Create your speck on the right!'}</p>`}
+        ${CLOUD ? `<h3 style="margin:18px 0 6px">🔑 Already playing on another device?</h3>
+          <div class="row"><input id="loginName" class="inp" maxlength="24" placeholder="Your player name" autocomplete="off" style="flex:2 1 150px;width:auto">
+          <input id="loginPin" class="inp" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" autocomplete="off" style="flex:1 1 80px;width:auto">
+          <button class="btn teal" onclick="loginPlayer()">Log in</button></div><p id="loginMsg" class="msg"></p>` : ''}
+      </div>
+      <div class="card">
+        <h2 style="margin-top:0">✨ New player</h2>
+        <label for="newName"><b>Your name</b></label>
+        <input id="newName" class="inp" maxlength="24" placeholder="Type your name" autocomplete="off" style="margin:6px 0 14px">
+        ${CLOUD ? `<label for="newPin"><b>Make up a 4-digit secret PIN</b></label>
+        <input id="newPin" class="inp" type="password" inputmode="numeric" maxlength="4" placeholder="4 numbers only you know" autocomplete="off" style="margin:6px 0 4px;max-width:260px;display:block">
+        <p class="muted" style="font-size:14px;margin:0 0 14px">You'll need your name and PIN to play on another device. If you forget it, your teacher can give you a new one.</p>` : ''}
+        <b>Pick your speck colour</b>
+        <div class="row" style="margin:8px 0 16px">${BODY_COLORS.map(c => `<button class="sw ${c === newColor ? 'on' : ''}" data-c="${c}" style="background:${c}" aria-label="Colour ${c}" onclick="pickColor('${c}')"></button>`).join('')}</div>
+        <div class="row" style="align-items:flex-end"><div id="newPreview" style="width:110px;height:110px;background:#f4f2fa;border-radius:16px;border:2px solid var(--ink)">${previewSpeck()}</div>
+        <button class="btn pri big" onclick="createProfile()">Start as a Speck! →</button></div>
+        <p id="homeMsg" class="msg"></p>
+      </div>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:20px">
+      <button class="btn ghost" onclick="go('hof')">🏆 Hall of Fame</button>
+      <button class="btn ghost" onclick="teacherGate()">🍎 Teacher</button>
+    </div>
+    <p class="center muted" style="font-size:14px">${CLOUD ? '☁️ Progress is saved online, so you can carry on from any device.' : '💾 Progress is saved in this browser only.'}</p>
+  </div>`;
+  const onEnter = (sel, fn) => { const el = $(sel); if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') fn(); }); };
+  onEnter('#newName', createProfile); onEnter('#newPin', createProfile); onEnter('#loginName', loginPlayer); onEnter('#loginPin', loginPlayer);
+}
+function previewSpeck() { return charSVG({color: newColor, f: {}, a: {}}, 1, 'mini', .45).replace('<svg', '<svg width="110" height="110"'); }
+function pickColor(c) { newColor = c; document.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', b.dataset.c === c)); $('#newPreview').innerHTML = previewSpeck(); }
+function welcomeModal(p) {
+  showModal(`<div class="center"><h2>Welcome, ${esc(p.name)}!</h2>${charSVG(lookOf(p), 1, 'char', .5).replace('<svg', '<svg width="200" height="200"')}
+    <p style="font-size:20px">You are a tiny <b>Speck</b>. Answer vocabulary questions to grow:</p>
+    <p style="font-weight:800">Speck → Splodge → Blob → Smudge → Splatter → Lump</p>
+    <p>Every <b>10 different</b> correct answers earns you a speck friend. Collect 10 friends to become a Splodge!</p>
+    <button class="btn pri big" onclick="closeModal()">Let's go!</button></div>`);
+}
+async function createProfile() {
+  if (busy) return;
+  const name = ($('#newName').value || '').trim(), msg = $('#homeMsg');
+  if (!name) { msg.textContent = 'Type your name first.'; return; }
+  const p = newProfile(name, newColor);
+  if (CLOUD) {
+    const pin = ($('#newPin').value || '').trim();
+    if (!/^\d{4}$/.test(pin)) { msg.textContent = 'Your PIN must be exactly 4 numbers.'; return; }
+    busy = true; msg.textContent = 'Creating your speck…';
+    try {
+      const r = await withTimeout(rpc('spk_signup', {p_name: name, p_pin: pin, p_data: p}), 15000);
+      p.id = r.id; S.profiles[p.id] = p; S.sessions[p.id] = r.token;
+    } catch (e) {
+      busy = false;
+      msg.textContent = e.code === 'NAME_TAKEN' ? `Someone is already called "${name}". If that's you, log in on the left. Otherwise add your class or initial, e.g. "${name} 1A".` : netMsg(e);
+      return;
+    }
+    busy = false;
+  } else {
+    if (Object.values(S.profiles).some(x => x.name.toLowerCase() === name.toLowerCase())) { msg.textContent = 'That name is already here. Tap your profile on the left, or add your initial (e.g. "' + name + ' K").'; return; }
+    S.profiles[p.id] = p;
+  }
+  S.current = p.id; save(); cur = freshCur(); VIEW = 'game'; render();
+  welcomeModal(p);
+}
+async function loginPlayer() {
+  if (busy) return;
+  const name = ($('#loginName').value || '').trim(), pin = ($('#loginPin').value || '').trim(), msg = $('#loginMsg');
+  if (!name || !/^\d{4}$/.test(pin)) { msg.textContent = 'Type your player name and your 4-digit PIN.'; return; }
+  busy = true; msg.textContent = 'Logging in…';
+  try {
+    const r = await withTimeout(rpc('spk_login', {p_name: name, p_pin: pin}), 15000);
+    const local = S.profiles[r.id], remote = normalize(r.data, r.id);
+    S.profiles[r.id] = (local && S.dirty[r.id] && (local.savedAt || 0) > remote.savedAt) ? local : remote;
+    S.sessions[r.id] = r.token;
+    busy = false; writeLocal();
+    choose(r.id);
+  } catch (e) {
+    busy = false;
+    msg.textContent = {NO_SUCH_PLAYER: 'No player with that name. Check the spelling, or make a new player.', BAD_PIN: "That PIN isn't right. Try again, or ask your teacher for a new one.", LOCKED: 'Too many wrong tries. Wait 5 minutes, or ask your teacher.'}[e.code] || netMsg(e);
+  }
+}
+async function choose(id) {
+  S.current = id; writeLocal(); cur = freshCur();
+  if (CLOUD && S.sessions[id]) {
+    VIEW = 'game';
+    $('#app').innerHTML = '<div class="wrap"><div class="card center" style="margin-top:60px"><div style="font-size:60px">🫧</div><h2>Loading your speck…</h2></div></div>';
+    try {
+      const r = await withTimeout(rpc('spk_load', {p_id: id, p_token: S.sessions[id]}), 8000);
+      const local = S.profiles[id], remote = normalize(r.data, id);
+      if (!local || remote.savedAt > (local.savedAt || 0)) { S.profiles[id] = remote; delete S.dirty[id]; writeLocal(); }
+      syncStatus = S.dirty[id] ? 'saving' : 'saved';
+    } catch (e) {
+      if (e.code === 'BAD_TOKEN') { const nm = S.profiles[id] ? S.profiles[id].name : 'This player'; forgetPlayer(id); alert(`${nm} isn't on the server any more (your teacher may have removed this player).`); go('home'); return; }
+      syncStatus = 'offline';
+    }
+    if (S.current !== id) return;
+  }
+  go('game');
+  if (S.dirty[id]) schedulePush(100);
+}
+async function removeFromDevice(id) {
+  const p = S.profiles[id];
+  if (!p) return;
+  if (S.dirty[id]) await pushDirty();
+  const warn = S.dirty[id] ? `\n\n⚠️ Some of ${p.name}'s latest progress hasn't uploaded yet (no internet). Removing now will lose it.` : '';
+  if (!confirm(`Remove ${p.name} from this device?\n\nTheir progress stays saved online. They can log in again with their name and PIN.${warn}`)) return;
+  forgetPlayer(id); renderHome();
+}
+function switchPlayer() { S.current = null; writeLocal(); cur = freshCur(); go('home'); if (CLOUD) schedulePush(100); }
+
+/* ---------- game hub ---------- */
+function progressInfo(p) {
+  if (p.done) { const m = masteredCount(p); return {pct: m / activeWords().length * 100, text: `🏆 Hall of Famer · ${m} words mastered`}; }
+  const L = p.level, n = (p.lc[L] || []).length, r = cur.round;
+  if (L === 1) return {pct: n, text: `Speck friends: ${p.friends.length}/10 · ${n - p.friends.length * 10 >= 10 ? 10 : n % 10}/10 towards your next friend`};
+  if (L === 2) { const k = Object.keys(p.look.f).length; return {pct: k * 10, text: `Face features: ${k}/10`}; }
+  if (L === 3) { const k = Object.keys(p.look.a).length; return {pct: k * 10, text: `Accessories: ${k}/10`}; }
+  if (L === 4) return r ? {pct: r.score * 10, text: `Band audition: ${r.score}/10 correct`} : {pct: 0, text: 'Get 10 out of 10 in one round to form your band'};
+  if (L === 5) return {pct: p.tour * 20, text: `World tour: ${p.tour}/5 cities sold out` + (r ? ` · this show ${r.score}/5` : '')};
+  return {pct: r ? r.score * 10 : 0, text: r ? `Final challenge: ${r.score}/10 correct (need 8)` : 'Final challenge: get 8 out of 10'};
+}
+function topbarHTML(p) {
+  const pi = progressInfo(p);
+  return `<div class="card topbar" id="topbar">
+    ${logoHTML('sm')}
+    <div class="who"><b style="font-size:20px">${esc(p.name)}</b><span class="lvl-chip">${p.done ? '🏆 Legend' : 'Level ' + p.level + ' · ' + LEVEL_NAMES[p.level]}</span>${syncChip()}</div>
+    <div class="progress"><div class="bar"><i style="width:${Math.min(100, Math.max(0, pi.pct))}%"></i></div><div class="ptext">${pi.text}</div></div>
+    <div class="tools">
+      <button class="btn small ghost" id="muteBtn" onclick="toggleMute()" aria-label="Sound on or off">${S.settings.muted ? '🔇' : '🔊'}</button>
+      <button class="btn small ghost" onclick="go('wardrobe')">👕 Wardrobe</button>
+      <button class="btn small ghost" onclick="go('words')">📖 My Words</button>
+      <button class="btn small ghost" onclick="go('hof')">🏆 Hall of Fame</button>
+      <button class="btn small ghost" onclick="switchPlayer()">👋 Switch</button>
+    </div></div>`;
+}
+function updateTop() { const p = P(), t = $('#topbar'); if (p && t) t.outerHTML = topbarHTML(p); }
+function friendsHTML(p, fresh) {
+  let o = '';
+  for (let i = 0; i < 10; i++) {
+    const fr = p.friends[i];
+    if (fr) {
+      const inst = p.band && p.band.members ? INSTRUMENTS[p.band.members[i]][0] : '';
+      o += `<div class="friend ${fresh && i === p.friends.length - 1 ? 'new' : ''}" title="${esc(fr.name || 'Speck friend')}">${inst ? `<span class="inst">${inst}</span>` : ''}${speckSVG(fr.color)}<div>${esc(fr.name || '')}</div></div>`;
+    } else if (p.level === 1) o += `<div class="friend empty">${speckSVG('#ddd')}</div>`;
+  }
+  return o;
+}
+function renderGame(freshFriend) {
+  const p = P();
+  const lvl = p.done ? 6 : p.level;
+  $('#app').innerHTML = `<div class="wrap">${topbarHTML(p)}
+    <div class="game">
+      <section class="card">
+        <h1 class="lvl-title">${p.done ? 'LEGEND' : LEVEL_NAMES[p.level].toUpperCase()}</h1>
+        <div class="lvl-sub">${p.done ? 'Hall of Fame member' : 'Level ' + p.level + ' of 6'}${p.band ? ' · 🎵 ' + esc(p.band.name) : ''}</div>
+        <div class="stage">${charSVG(lookOf(p), lvl)}</div>
+        <div class="friends">${friendsHTML(p, freshFriend)}</div>
+        <div class="stage-note">${p.done ? 'You are SPECKTACULAR! Keep practising to master every word.' : LEVEL_HINT[p.level]}</div>
+      </section>
+      <section class="card" id="play"></section>
+    </div></div>`;
+  renderPlay();
+  if (p.pending) openPending();
+}
+function renderPlay() {
+  const p = P(), el = $('#play');
+  if (!el) return;
+  if (cur.q && cur.answered) return next();
+  if (p.done && !cur.practice) { el.innerHTML = finishedPanel(p); return; }
+  if (p.done || p.level <= 3) { if (!cur.q) newLadderQ(); return drawQ(); }
+  if (!cur.round) {
+    el.innerHTML = p.level === 4 ? introPanel('🎸', 'Band audition', 'Answer <b>10 questions</b>. Get <b>all 10 right</b> and your speck friends will form a band with you!', "startRound('band',10)", 'Start the audition')
+      : p.level === 5 ? tourMap(p)
+      : introPanel('🏆', 'Hall of Fame challenge', 'Here are <b>10 questions</b> on the words you have found trickiest. Get <b>8 or more</b> right to enter the Hall of Fame!', "startRound('final',10)", 'Start the final challenge');
+    return;
+  }
+  drawQ();
+}
+function introPanel(emoji, title, text, action, btn) {
+  return `<div class="panel"><div class="emoji">${emoji}</div><h2>${title}</h2>${cur.note ? `<div class="extra">${cur.note}</div>` : ''}<p style="font-size:20px">${text}</p><button class="btn pri big" onclick="${action}">${btn} →</button></div>`;
+}
+function finishedPanel(p) {
+  return `<div class="panel"><div class="emoji">🌟</div><h2>You're SPECKTACULAR!</h2>
+    <p style="font-size:20px">You made it into the Hall of Fame${p.band ? ' with <b>' + esc(p.band.name) + '</b>' : ''}! You have mastered <b>${masteredCount(p)}</b> of ${activeWords().length} words.</p>
+    <div class="row" style="justify-content:center"><button class="btn pri big" onclick="startPractice()">📚 Keep practising</button>
+    <button class="btn pink big" onclick="showCertificate()">📜 My certificate</button><button class="btn ghost big" onclick="go('hof')">🏆 Hall of Fame</button></div></div>`;
+}
+function startPractice() { cur.practice = true; cur.q = null; renderPlay(); }
+function startRound(kind, n, city) {
+  cur.note = '';
+  cur.round = {kind, n, i: 0, score: 0, failed: false, city, qids: pickRoundQids(n, kind)};
+  setQ(cur.round.qids[0]);
+  updateTop(); renderPlay();
+}
+function drawQ() {
+  const q = cur.q, r = cur.round, p = P();
+  let info = '';
+  if (r) info = r.kind === 'tour' ? `${CITIES[r.city].e} ${CITIES[r.city].n} · Q${r.i + 1} of ${r.n} · ✅ ${r.score}` : `Question ${r.i + 1} of ${r.n} · ✅ ${r.score}`;
+  else if (cur.practice || p.done) info = '📚 Practice';
+  else info = `${(p.lc[p.level] || []).length} different correct so far`;
+  $('#play').innerHTML = `<div class="q-head"><span class="chip">${q.label}</span><span class="chip">${info}</span></div>
+    <div class="q-prompt">${q.prompt}</div><div class="q-sub">${q.sub}</div>
+    <div class="opts ${q.long ? 'long' : ''}">${q.options.map((o, i) => `<button class="opt" onclick="answer(${i})"><span class="key">${i + 1}</span><span>${esc(o.label)}</span></button>`).join('')}</div>
+    <div id="fb"></div>
+    <div class="kbd-hint">Tip: press 1–4 to answer and Enter for the next question.${cur.practice ? ' <a href="#" onclick="cur.practice=false;cur.q=null;renderPlay();return false">Stop practising</a>' : ''}</div>`;
+}
+function highlight(word) {
+  const b = blankParts(word);
+  if (!b) return esc(word.e);
+  return esc(b.before) + '<mark>' + esc(b.match) + '</mark>' + esc(b.after);
+}
+function answer(i) {
+  if (cur.answered || !cur.q) return;
+  const p = P(), q = cur.q, r = cur.round, ok = !!q.options[i].correct;
+  cur.answered = true;
+  document.querySelectorAll('.opt').forEach((b, j) => { b.disabled = true; if (q.options[j].correct) b.classList.add('right'); else if (j === i) b.classList.add('wrong'); });
+  recordAnswer(p, q, ok);
+  let extra = '', label = 'Next question →';
+  if (r) {
+    if (ok) r.score++; else if (r.kind === 'band') r.failed = true;
+    const last = r.i >= r.n - 1;
+    if (r.kind === 'band') {
+      if (r.failed) { label = 'Try a fresh round →'; extra = 'So close! Bands rehearse lots — you can start a fresh round straight away.'; }
+      else if (last) { p.pending = {type: 'band', members: Array.from({length: 10}, () => rand(Object.keys(INSTRUMENTS)))}; label = 'Form your band! 🎸'; extra = '10 out of 10! Your speck friends want to start a band with you!'; }
+      else extra = `${r.score} in a row! Keep going!`;
+    } else if (last) label = 'See how you did →';
+  } else if (!p.done && !cur.practice && ok) {
+    const L = p.level, arr = p.lc[L] || (p.lc[L] = []);
+    if (!arr.includes(q.qid)) {
+      arr.push(q.qid);
+      if (L === 1) {
+        const toward = arr.length - p.friends.length * 10;
+        if (toward >= 10 && p.friends.length < 10) { p.pending = {type: 'friend', color: FRIEND_COLORS[p.friends.length % FRIEND_COLORS.length]}; label = 'Meet your new friend! 🎉'; extra = '10 different correct answers: you earned a speck friend!'; }
+        else extra = `+1! ${toward}/10 towards your next speck friend.`;
+      }
+      if (L === 2) { p.pending = {type: 'feature'}; label = 'Choose a face feature! →'; extra = `You earned your ${FEATURE_SLOTS[Object.keys(p.look.f).length].label}!`; }
+      if (L === 3) { p.pending = {type: 'acc'}; label = 'Choose an accessory! →'; extra = `You earned a ${ACC_SLOTS[Object.keys(p.look.a).length].label}!`; }
+    } else extra = "You've already counted this question in this level. Still great practice! New questions move you forward.";
+  }
+  save();
+  ok ? sfx.correct() : sfx.wrong();
+  const right = q.options.find(o => o.correct).label;
+  $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><h3>${ok ? '✅ ' + rand(PRAISE) : '💛 ' + rand(ENCOURAGE)}</h3>
+    ${ok ? '' : `<p>The answer was: <b>${esc(right)}</b></p>`}
+    <p><b>${esc(q.word.w)}</b>: ${esc(q.word.d)}</p>
+    <p class="ex">“${highlight(q.word)}”</p>
+    ${extra ? `<div class="extra">${extra}</div>` : ''}
+    <button class="btn pri" id="nextBtn" onclick="next()">${label}</button></div>`;
+  updateTop();
+  const nb = $('#nextBtn'); if (nb) nb.focus({preventScroll: true});
+  $('#fb').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+function next() {
+  const p = P();
+  if (p.pending) { openPending(); return; }
+  const r = cur.round;
+  if (r) {
+    if (r.kind === 'band' && r.failed) { cur.round = null; cur.q = null; cur.answered = false; cur.note = `So close! You got ${r.score} in a row. Bands rehearse lots — try again!`; updateTop(); renderPlay(); return; }
+    r.i++;
+    if (r.i >= r.n) { finishRound(); return; }
+    setQ(r.qids[r.i]); renderPlay(); return;
+  }
+  newLadderQ(); renderPlay();
+}
+function finishRound() {
+  const p = P(), r = cur.round;
+  cur.round = null; cur.q = null; cur.answered = false;
+  if (r.kind === 'tour') {
+    if (r.score >= 4) {
+      p.tour = Math.max(p.tour, r.city + 1); save();
+      concert(r.city, r.score, () => { if (p.tour >= 5) levelUp(6); else { renderGame(); } });
+    } else { cur.note = `You got ${r.score}/5 in ${CITIES[r.city].n}. Not quite sold out, so let's rehearse and play there again!`; renderGame(); }
+  } else if (r.kind === 'final') {
+    if (r.score >= 8) completeGame(r.score);
+    else { cur.note = `You got ${r.score}/10. You need 8. These are your trickiest words, so every try helps them stick!`; renderGame(); }
+  }
+}
+
+/* ---------- pending rewards ---------- */
+function openPending() {
+  const p = P(), pd = p.pending;
+  if (!pd) return;
+  if (pd.type === 'friend') {
+    showModal(`<div class="center"><h2>🎉 A new speck friend!</h2><div style="animation:popin .7s">${speckSVG(pd.color, 120)}</div>
+      <p style="font-size:20px">This is friend number <b>${p.friends.length + 1}</b> of 10. Give them a name (or skip)!</p>
+      <input id="friendName" class="inp" maxlength="14" placeholder="Friend's name (optional)" style="max-width:320px">
+      <p><button class="btn pri big" onclick="claimFriend()">Welcome to the team! →</button></p></div>`, true);
+    sfx.friend(); confetti(60);
+    setTimeout(() => { const i = $('#friendName'); if (i) { i.focus(); i.addEventListener('keydown', e => { if (e.key === 'Enter') claimFriend(); }); } }, 50);
+  } else if (pd.type === 'feature' || pd.type === 'acc') {
+    const isF = pd.type === 'feature', slots = isF ? FEATURE_SLOTS : ACC_SLOTS, chosen = isF ? p.look.f : p.look.a;
+    const slot = slots[Object.keys(chosen).length];
+    const names = isF ? FEATURE_STYLES[slot.kind] : ACC_STYLES[slot.key];
+    const opts = names.map((nm, i) => {
+      const lk = {color: p.color, f: Object.assign({}, p.look.f), a: Object.assign({}, p.look.a)};
+      (isF ? lk.f : lk.a)[slot.key] = i;
+      const vb = (slot.key === 'hat' || slot.key === 'bonus') ? '-15 -45 230 240' : '2 22 196 176';
+      return `<button class="pick" onclick="pickStyle('${pd.type}','${slot.key}',${i})">${charSVG(lk, 6, 'pv', 1, vb)}${esc(nm)}</button>`;
+    }).join('');
+    showModal(`<h2>Choose your ${slot.label}!</h2><p class="center muted" style="margin-top:-8px">${isF ? 'Face feature' : 'Accessory'} ${Object.keys(chosen).length + 1} of 10</p><div class="pick-grid">${opts}</div>`, true);
+    sfx.friend();
+  } else if (pd.type === 'band') {
+    bandSetup();
+  }
+}
+function claimFriend() {
+  const p = P(), pd = p.pending, nm = (($('#friendName') || {}).value || '').trim();
+  p.friends.push({color: pd.color, name: nm.slice(0, 14)});
+  p.pending = null; save(); sfx.pick(); closeModal();
+  if (p.friends.length >= 10) { levelUp(2); return; }
+  cur.q = null; cur.answered = false; renderGame(true);
+}
+function pickStyle(type, key, i) {
+  const p = P(), isF = type === 'feature';
+  (isF ? p.look.f : p.look.a)[key] = i;
+  p.pending = null; save(); sfx.pick(); closeModal();
+  const count = Object.keys(isF ? p.look.f : p.look.a).length;
+  if (count >= 10) { levelUp(isF ? 3 : 4); return; }
+  cur.q = null; cur.answered = false; renderGame();
+}
+let bandInst = null;
+function bandSetup() {
+  const p = P(), pd = p.pending;
+  bandInst = bandInst || null;
+  showModal(`<h2>🎸 Form your band!</h2>
+    <label for="bandName"><b>Band name</b></label>
+    <div class="row" style="margin:6px 0 16px"><input id="bandName" class="inp" maxlength="30" placeholder="e.g. The Word Nerds" style="flex:1;min-width:200px"><button class="btn small ghost" onclick="$('#bandName').value=rand(BAND_NAMES)">🎲 Suggest</button></div>
+    <b>Choose your instrument</b>
+    <div class="pick-grid" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr));margin:8px 0 16px">${PLAYER_INSTRUMENTS.map(k => `<button class="pick ${bandInst === k ? 'sel' : ''}" data-inst="${k}" onclick="bandInst='${k}';document.querySelectorAll('[data-inst]').forEach(b=>b.classList.toggle('sel',b.dataset.inst==='${k}'))"><div style="font-size:44px">${INSTRUMENTS[k][0]}</div>${INSTRUMENTS[k][1]}</button>`).join('')}</div>
+    <b>Your band members</b>
+    <div class="friends">${p.friends.map((f, i) => `<div class="friend"><span class="inst">${INSTRUMENTS[pd.members[i]][0]}</span>${speckSVG(f.color)}<div>${esc(f.name || '')}</div></div>`).join('')}</div>
+    <p id="bandMsg" class="center" style="color:#c0392b;font-weight:800"></p>
+    <p class="center"><button class="btn pri big" onclick="formBand()">Form the band! →</button></p>`, true);
+}
+function formBand() {
+  const p = P(), nm = ($('#bandName').value || '').trim();
+  if (!nm) { $('#bandMsg').textContent = 'Give your band a name (or tap Suggest).'; return; }
+  if (!bandInst) { $('#bandMsg').textContent = 'Choose your instrument.'; return; }
+  p.band = {name: nm.slice(0, 30), inst: bandInst, members: p.pending.members};
+  p.pending = null; bandInst = null; save();
+  levelUp(5);
+}
+
+/* ---------- level ups ---------- */
+const LEVEL_UP_TEXT = ['', '',
+  'Your 10 speck friends helped you grow! Now every correct answer lets you <b>add a face feature</b>.',
+  'Look at that face! Now every correct answer earns you an <b>accessory</b>.',
+  'Looking stylish! Now get <b>10 out of 10</b> in one round to <b>form a band</b>.',
+  'The band is together! Time to <b>go on tour</b> to 5 cities.',
+  'What a tour! One last challenge stands between you and the <b>Hall of Fame</b>.'];
+function levelUp(n) {
+  const p = P();
+  p.level = n; p.pending = null; save();
+  cur = freshCur();
+  sfx.level(); confetti();
+  renderGame();
+  showModal(`<div class="center"><div style="font-size:20px;font-weight:800" class="muted">LEVEL ${n} UNLOCKED</div><h2 style="font-size:40px;margin:6px 0">You're a ${LEVEL_NAMES[n].toUpperCase()}!</h2>
+    ${charSVG(lookOf(p), n).replace('<svg', '<svg width="240" height="240"')}
+    <p style="font-size:20px">${LEVEL_UP_TEXT[n]}</p><button class="btn pri big" onclick="closeModal()">Let's go! →</button></div>`);
+}
+function completeGame(score) {
+  const p = P();
+  p.done = true; p.finished = Date.now();
+  const entry = {pid: p.id, name: p.name, band: p.band ? p.band.name : '', inst: p.band ? p.band.inst : '', look: JSON.parse(JSON.stringify(lookOf(p))), date: p.finished, mastered: masteredCount(p)};
+  p.hof = entry;
+  S.hof = S.hof.filter(h => h.pid !== p.id); S.hof.push(entry);
+  save(); cur = freshCur();
+  sfx.level(); setTimeout(() => sfx.concert(), 700); confetti(260);
+  renderGame();
+  showModal(`<div class="center"><h2 style="font-size:38px">🏆 HALL OF FAME!</h2><p style="font-size:20px">You scored ${score}/10 on your trickiest words. ${esc(p.name)}, you are officially <b>SPECKTACULAR!</b></p>
+    <button class="btn pink big" onclick="showCertificate()">📜 See my certificate</button></div>`);
+}
+
+/* ---------- tour & concert ---------- */
+function tourMap(p) {
+  const pts = CITIES.map(c => `${c.x},${c.y}`).join(' ');
+  return `<div class="panel" style="padding:0"><h2>🗺️ World tour</h2>${cur.note ? `<div class="extra">${cur.note}</div>` : ''}
+    <p>Each city is a 5-question concert. Get <b>4 or more</b> right to sell out the show!</p>
+    <div class="map"><svg viewBox="0 0 640 290">
+      <rect x="4" y="4" width="632" height="282" rx="24" fill="#d8f3ff" stroke="${INK}" stroke-width="3"/>
+      <path d="M40,250 Q120,150 60,80 Q150,30 260,60 Q300,140 250,250 Z" fill="#b8e994" opacity=".7"/><path d="M380,40 Q520,20 600,70 Q620,180 520,260 Q400,250 390,150 Z" fill="#b8e994" opacity=".7"/>
+      <polyline points="${pts}" fill="none" stroke="${INK}" stroke-width="4" stroke-dasharray="10 10"/>
+      ${CITIES.map((c, i) => { const done = i < p.tour, nx = i === p.tour; return `<g class="city ${done ? 'done' : nx ? 'next' : 'lock'}" ${nx ? `onclick="startRound('tour',5,${i})" role="button" tabindex="0" onkeydown="if(event.key==='Enter')startRound('tour',5,${i})"` : ''}>
+        <circle cx="${c.x}" cy="${c.y}" r="34" fill="${done ? '#1fbf75' : nx ? '#ffd23f' : '#ddd'}" stroke="${INK}" stroke-width="3"/>
+        <text x="${c.x}" y="${c.y + 11}" text-anchor="middle" font-size="30">${done ? '✅' : c.e}</text>
+        <text x="${c.x}" y="${c.y + 56}" text-anchor="middle" font-size="17" font-weight="800" fill="${INK}">${c.n}${done ? ' · SOLD OUT' : ''}</text></g>`; }).join('')}
+    </svg></div>
+    ${p.tour < 5 ? `<button class="btn pri big" style="margin-top:12px" onclick="startRound('tour',5,${p.tour})">Play ${CITIES[p.tour].n}! ${CITIES[p.tour].e}</button>` : ''}</div>`;
+}
+function concert(cityIdx, score, after) {
+  const p = P(), c = CITIES[cityIdx];
+  const mem = (i) => { const f = p.friends[i]; if (!f) return ''; const inst = p.band ? INSTRUMENTS[p.band.members[i]][0] : '🎵'; return `<div class="member" style="animation-delay:${(i % 5) * .09}s"><span class="inst">${inst}</span>${speckSVG(f.color, 44)}</div>`; };
+  const d = document.createElement('div');
+  d.className = 'concert';
+  d.innerHTML = `<div class="beam" style="left:10%"></div><div class="beam" style="left:45%;animation-delay:-.7s"></div><div class="beam" style="right:8%;animation-delay:-1.4s"></div>
+    ${['♪', '♫', '♬', '♩', '♪', '♫'].map((n, i) => `<div class="note" style="left:${8 + i * 16}%;animation-delay:${i * .45}s">${n}</div>`).join('')}
+    <h2>SOLD OUT in ${c.n}! ${c.e}</h2><p style="position:relative;z-index:2;font-size:20px;margin:0 0 10px">${esc(p.band ? p.band.name : 'Your band')} scored ${score}/5 — the crowd goes wild!</p>
+    <div class="band-row">${[0, 1, 2, 3, 4].map(mem).join('')}<div class="member" style="animation-duration:.55s"><span class="inst" style="font-size:34px">${p.band ? INSTRUMENTS[p.band.inst][0] : '🎤'}</span>${charSVG(lookOf(p), 5, 'char', 1, '10 -30 180 210').replace('<svg', '<svg width="210" height="230" style="max-width:40vw"')}</div>${[5, 6, 7, 8, 9].map(mem).join('')}</div>
+    <button class="btn pri big" style="margin-top:18px;position:relative;z-index:2">${p.tour >= 5 ? 'Tour complete! →' : 'Next stop →'}</button>`;
+  document.body.appendChild(d);
+  sfx.concert(); confetti(120);
+  d.querySelector('button').onclick = () => { d.remove(); after(); };
+}
+
+/* ---------- certificate ---------- */
+function certHTML(e) {
+  return `<div class="certificate"><div style="font-weight:900;letter-spacing:3px;color:var(--pink)">CERTIFICATE OF VOCABULARY GREATNESS</div>
+    <h1>${esc(e.name)} is SPECKTACULAR!</h1>
+    ${charSVG(e.look, 6)}
+    <p style="font-size:20px">grew from a tiny <b>Speck</b> into a legendary <b>Lump</b>${e.band ? `,<br>formed the band <b>${esc(e.band)}</b>${e.inst ? ' (' + INSTRUMENTS[e.inst][1].toLowerCase() + ')' : ''} and sold out a world tour` : ''}.</p>
+    <p style="font-size:22px;font-weight:900">Words mastered: ${e.mastered}</p>
+    <p>${fmtDate(e.date)}</p>
+    <p style="margin-top:28px">Teacher's signature: ______________________</p></div>`;
+}
+function showCertificate(pid) {
+  const id = pid || S.current, e = S.hof.find(h => h.pid === id);
+  if (!e) return;
+  showModal(`${certHTML(e)}<div class="row no-print" style="justify-content:center;margin-top:14px"><button class="btn pri" onclick="window.print()">🖨️ Print</button><button class="btn ghost" onclick="closeModal()">Close</button></div>`);
+}
+
+/* ---------- my words ---------- */
+let wordFilter = 'all';
+function renderWords() {
+  const p = P(), ws = activeWords();
+  const status = w => isMastered(p, w.w) ? 'm' : (p.ws[w.w] ? 'p' : 'n');
+  const m = ws.filter(w => status(w) === 'm').length, pr = ws.filter(w => status(w) === 'p').length;
+  const sets = []; ws.forEach(w => { if (!sets.includes(w.set)) sets.push(w.set); });
+  const show = w => wordFilter === 'all' || status(w) === wordFilter;
+  $('#app').innerHTML = `<div class="wrap">${topbarHTML(p)}<div class="card">
+    <div class="page-head"><h2>📖 My Words</h2><button class="btn pri" onclick="go('game')">← Back to the game</button></div>
+    <p>A word is <b>mastered</b> when you have answered it correctly in at least 2 different question types.</p>
+    <div class="tabs">
+      <button class="btn small ${wordFilter === 'all' ? 'on' : 'ghost'}" onclick="wordFilter='all';renderWords()">All (${ws.length})</button>
+      <button class="btn small ${wordFilter === 'm' ? 'on' : 'ghost'}" onclick="wordFilter='m';renderWords()">✅ Mastered (${m})</button>
+      <button class="btn small ${wordFilter === 'p' ? 'on' : 'ghost'}" onclick="wordFilter='p';renderWords()">💪 Needs practice (${pr})</button>
+      <button class="btn small ${wordFilter === 'n' ? 'on' : 'ghost'}" onclick="wordFilter='n';renderWords()">🌱 Not met yet (${ws.length - m - pr})</button>
+    </div>
+    ${sets.map(s => { const list = ws.filter(w => w.set === s && show(w)); if (!list.length) return ''; return `<h3 class="set-title">${esc(s)}</h3><div class="words">${list.map(w => { const st = p.ws[w.w]; return `<details class="${status(w)}"><summary>${status(w) === 'm' ? '✅' : status(w) === 'p' ? '💪' : '🌱'} ${esc(w.w)}</summary><p>${esc(w.d)}</p><p><i>“${highlight(w)}”</i></p>${st ? `<p class="muted">Right ${st.c} · Not yet ${st.w}</p>` : ''}</details>`; }).join('')}</div>`; }).join('')}
+  </div></div>`;
+}
+
+/* ---------- wardrobe ---------- */
+function renderWardrobe() {
+  const p = P(), f = p.look.f, a = p.look.a;
+  const fl = FEATURE_SLOTS.filter(s => f[s.key] != null).map(s => `<span>${s.label[0].toUpperCase() + s.label.slice(1)}</span><b>${FEATURE_STYLES[s.kind][f[s.key]]}</b>`).join('');
+  const al = ACC_SLOTS.filter(s => a[s.key] != null).map(s => `<span>${s.label[0].toUpperCase() + s.label.slice(1)}</span><b>${ACC_STYLES[s.key][a[s.key]]}</b>`).join('');
+  $('#app').innerHTML = `<div class="wrap">${topbarHTML(p)}<div class="card">
+    <div class="page-head"><h2>👕 Wardrobe</h2><button class="btn pri" onclick="go('game')">← Back to the game</button></div>
+    <div class="game" style="grid-template-columns:minmax(260px,400px) 1fr">
+      <div><div class="stage">${charSVG(lookOf(p), p.done ? 6 : p.level)}</div></div>
+      <div>
+        <h3>Face features (${Object.keys(f).length}/10)</h3>${fl ? `<div class="list-kv">${fl}</div>` : '<p class="muted">Unlock these at Level 2 (Splodge).</p>'}
+        <h3>Accessories (${Object.keys(a).length}/10)</h3>${al ? `<div class="list-kv">${al}</div>` : '<p class="muted">Unlock these at Level 3 (Blob).</p>'}
+        <h3>Speck friends (${p.friends.length}/10)</h3>${p.friends.length ? `<div class="friends" style="justify-content:flex-start">${friendsHTML(p)}</div>` : '<p class="muted">Earn one for every 10 different correct answers.</p>'}
+        <h3>Band</h3>${p.band ? `<p><b>${esc(p.band.name)}</b>: you play the ${INSTRUMENTS[p.band.inst][1].toLowerCase()} ${INSTRUMENTS[p.band.inst][0]}. Tour: ${p.tour}/5 cities.</p>` : '<p class="muted">Form a band at Level 4 (Smudge).</p>'}
+      </div></div></div></div>`;
+}
+
+/* ---------- hall of fame ---------- */
+function renderHof(fetched) {
+  if (CLOUD && !fetched) rpc('spk_hof_list').then(list => { if (Array.isArray(list)) { S.hof = list; writeLocal(); if (VIEW === 'hof') renderHof(true); } }).catch(() => {});
+  const list = S.hof.slice().sort((a, b) => b.date - a.date), p = P();
+  $('#app').innerHTML = `<div class="wrap">${p ? topbarHTML(p) : `<div class="center">${logoHTML('sm')}</div>`}<div class="card">
+    <div class="page-head"><h2>🏆 Hall of Fame</h2><button class="btn pri" onclick="go(P() ? 'game' : 'home')">← Back</button></div>
+    ${list.length ? `<div class="hof">${list.map(e => `<div class="card">${charSVG(e.look, 6)}<h3 style="margin:4px 0">${esc(e.name)}</h3>${e.band ? `<div>🎵 ${esc(e.band)}</div>` : ''}<div class="muted" style="font-size:14px">${fmtDate(e.date)} · ${e.mastered} words</div><button class="btn small ghost" style="margin-top:8px" onclick="showCertificate('${e.pid}')">📜 Certificate</button></div>`).join('')}</div>`
+      : '<div class="panel"><div class="emoji">🌟</div><h2>No legends yet!</h2><p>Be the first speck to grow into a Lump and land on this wall.</p></div>'}
+  </div></div>`;
+}
+
+/* ---------- teacher ---------- */
+let teacherOK = false, teacherPin = null, TSTUD = null, tTab = 'students', listCheck = '';
+function teacherGate() {
+  if (teacherOK) { go('teacher'); return; }
+  showModal(`<h2>🍎 Teacher area</h2><p class="center">Enter the teacher PIN.</p>
+    <input id="pin" class="inp" type="password" maxlength="60" style="max-width:260px;display:block;margin:0 auto" autocomplete="off">
+    <p id="pinMsg" class="center msg"></p>
+    <div class="row" style="justify-content:center"><button class="btn pri" onclick="checkPin()">Enter</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div>`);
+  setTimeout(() => { const i = $('#pin'); if (!i) return; i.focus(); i.addEventListener('keydown', e => { if (e.key === 'Enter') checkPin(); }); }, 50);
+}
+async function checkPin() {
+  const v = $('#pin').value, msg = $('#pinMsg');
+  if (!CLOUD) { if (v === S.settings.pin) { teacherOK = true; go('teacher'); } else msg.textContent = 'That PIN is not right.'; return; }
+  msg.textContent = 'Checking…';
+  try {
+    await withTimeout(rpc('spk_teacher_login', {p_pin: v}), 15000);
+    teacherOK = true; teacherPin = v; TSTUD = null; go('teacher');
+  } catch (e) {
+    msg.textContent = {BAD_PIN: 'That PIN is not right.', LOCKED: 'Too many wrong tries. Wait 10 minutes and try again.', NOT_SET_UP: 'The database is not set up yet. Run supabase-setup.sql in Supabase first.'}[e.code] || netMsg(e);
+  }
+}
+function lockTeacher() { teacherOK = false; teacherPin = null; TSTUD = null; }
+async function tRpc(fn, args) {
+  try { return await withTimeout(rpc(fn, Object.assign({p_pin: teacherPin}, args || {})), 20000); }
+  catch (e) {
+    if (e.code === 'BAD_PIN' || e.code === 'LOCKED') { lockTeacher(); alert('Please enter the teacher PIN again.'); go(P() ? 'game' : 'home'); }
+    throw e;
+  }
+}
+function tFail(e) { if (!(e && (e.code === 'BAD_PIN' || e.code === 'LOCKED'))) alert(netMsg(e)); }
+async function loadStudents() {
+  try {
+    const r = await tRpc('spk_teacher_students');
+    TSTUD = (r.students || []).map(s => Object.assign(normalize(s.data, s.id), {name: s.name, _updated: s.updated_at, _locked: !!s.locked}));
+  } catch (e) { TSTUD = []; tFail(e); }
+  if (VIEW === 'teacher' && teacherOK) renderTeacher();
+}
+function teacherStudents() { return (CLOUD ? (TSTUD || []) : Object.values(S.profiles)).slice().sort((a, b) => a.name.localeCompare(b.name)); }
+function getStudent(id) { return CLOUD ? (TSTUD || []).find(p => p.id === id) : S.profiles[id]; }
+// Saves a student changed by the teacher (reset / test-mode jump).
+async function putStudent(p) {
+  p.savedAt = Date.now();
+  const clean = Object.assign({}, p); delete clean._updated; delete clean._locked;
+  if (CLOUD) {
+    await tRpc('spk_teacher_update_student', {p_id: p.id, p_data: clean});
+    p._updated = new Date().toISOString();
+    TSTUD = TSTUD.map(x => x.id === p.id ? p : x);
+    if (S.profiles[p.id]) { S.profiles[p.id] = normalize(clean, p.id); delete S.dirty[p.id]; }
+  } else S.profiles[p.id] = p;
+  if (!p.done) S.hof = S.hof.filter(h => h.pid !== p.id);
+  if (S.current === p.id) cur = freshCur();
+  writeLocal();
+}
+function profSummary(p) {
+  if (p.done) return '🏆 Finished';
+  const L = p.level;
+  if (L === 1) return `${(p.lc[1] || []).length}/100 correct · ${p.friends.length} friends`;
+  if (L === 2) return `${Object.keys(p.look.f).length}/10 features`;
+  if (L === 3) return `${Object.keys(p.look.a).length}/10 accessories`;
+  if (L === 4) return 'Band audition';
+  if (L === 5) return `Tour ${p.tour}/5`;
+  return 'Final challenge';
+}
+function lastPlayed(p) { const t = p._updated ? Date.parse(p._updated) : p.savedAt; return t ? fmtDate(t) : '–'; }
+function renderTeacher() {
+  if (!teacherOK) { VIEW = 'home'; renderHome(); return; }
+  const sets = listSets(), off = new Set(S.settings.inactiveSets || []);
+  let body = '';
+  if (tTab === 'students') {
+    if (CLOUD && TSTUD === null) { body = '<p>Loading students…</p>'; loadStudents(); }
+    else {
+      const ps = teacherStudents();
+      body = (CLOUD ? `<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${ps.length} student(s)</b><button class="btn small ghost" onclick="TSTUD=null;renderTeacher()">🔄 Refresh</button></div>` : '') +
+        (ps.length ? `<div style="overflow-x:auto"><table class="tbl"><tr><th>Student</th><th>Level</th><th>Progress</th><th>Answered</th><th>Mastered</th><th>Last played</th><th>Actions</th><th>Test mode: jump to</th></tr>
+        ${ps.map(p => `<tr><td><b>${esc(p.name)}</b>${p._locked ? ' 🔒' : ''}</td><td>${p.done ? 'Legend' : p.level + ' · ' + LEVEL_NAMES[p.level]}</td><td>${profSummary(p)}</td><td>${p.answered || 0}</td><td>${masteredCount(p)}</td><td>${lastPlayed(p)}</td>
+          <td><div class="row"><button class="btn small ghost" onclick="resetStudent('${p.id}')">Reset</button>${CLOUD ? `<button class="btn small ghost" onclick="setStudentPin('${p.id}')">New PIN</button>` : ''}<button class="btn small red" onclick="deleteStudent('${p.id}')">Delete</button></div></td>
+          <td><select class="inp" style="padding:6px;font-size:15px;width:auto" onchange="if(this.value)jumpTo('${p.id}',+this.value)"><option value="">Level…</option>${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n} · ${LEVEL_NAMES[n]}</option>`).join('')}</select></td></tr>`).join('')}</table></div>
+        <p class="muted" style="font-size:15px">Test mode fills in the earlier levels (friends, features, accessories, band) with random choices so you can preview any stage. Try it on a test profile.${CLOUD ? ' 🔒 = locked after too many wrong PINs (it unlocks after 5 minutes, or give them a new PIN).' : ''}</p>`
+        : '<p class="muted">No students yet.</p>');
+    }
+    body += CLOUD
+      ? `<h3>Backup</h3><p style="font-size:15px">All progress is stored in your Supabase database. You can also download a copy.</p><button class="btn small ghost" onclick="exportData()">⬇️ Download backup</button>`
+      : `<h3>Backup</h3><p style="font-size:15px">Progress is saved in this browser only. Download a backup to move progress to another device or keep it safe.</p>
+      <div class="row"><button class="btn small ghost" onclick="exportData()">⬇️ Download backup</button><label class="btn small ghost">⬆️ Restore backup<input type="file" accept=".json,application/json" hidden onchange="importData(this)"></label></div>`;
+  } else if (tTab === 'words') {
+    body = `<p style="font-size:15px">One word per line: <code>word | definition | example sentence</code>. Optional 4th part: set name. A line starting with <code>#</code> starts a new set (topic). The example sentence must contain the word so it can be blanked out.${CLOUD ? ' Saving here updates the list for every student.' : ''}</p>
+      <div class="row" style="margin-bottom:8px"><label class="btn small ghost">📄 Load CSV (word, definition, example)<input type="file" accept=".csv,text/csv" hidden onchange="loadCSV(this)"></label>
+      <button class="btn small ghost" onclick="$('#wl').value=STARTER;checkList()">↩️ Restore the 2027 S1 starter list</button></div>
+      <textarea id="wl" class="inp" spellcheck="false">${esc(S.settings.wordText || STARTER)}</textarea>
+      <div class="row" style="margin:10px 0"><button class="btn ghost" onclick="checkList()">🔍 Check list</button><button class="btn pri" onclick="saveList()">💾 Save list</button></div>
+      <div id="listCheck">${listCheck}</div>
+      <h3>Sets in use</h3><p style="font-size:15px">Untick a set to leave it out of the game for now.</p>
+      <div class="row">${sets.map(s => `<label class="chip" style="cursor:pointer"><input type="checkbox" ${off.has(s) ? '' : 'checked'} onchange="toggleSet(${JSON.stringify(s).replace(/"/g, '&quot;')},this.checked)"> ${esc(s)} (${WORDS.filter(w => w.set === s).length})</label>`).join('')}</div>
+      <p style="font-weight:800">Active words: ${activeWords().length}${activeWords().length < 40 ? ' <span style="color:#c0392b">⚠️ fewer than 40: students may run out of new questions in Level 1 (needs 100 different questions).</span>' : ''}</p>`;
+  } else {
+    body = `<h3>Change teacher PIN</h3><div class="row"><input id="newTPin" class="inp" type="password" maxlength="60" placeholder="New PIN (${CLOUD ? 'at least 6 characters' : 'at least 4 characters'})" style="max-width:280px" autocomplete="new-password"><button class="btn pri" onclick="changePin()">Save PIN</button></div><p id="pinSaved" class="muted"></p>
+      <h3>Hall of Fame</h3><p style="font-size:15px">${S.hof.length} entries.</p><button class="btn small red" onclick="clearHof()">Clear Hall of Fame</button>`;
+  }
+  $('#app').innerHTML = `<div class="wrap"><div class="card">
+    <div class="page-head"><h2>🍎 Teacher area</h2><button class="btn ghost" onclick="lockTeacher();go(P()?'game':'home')">Lock & exit</button></div>
+    <div class="${CLOUD ? 'okbox' : 'warn'}" style="margin-bottom:14px">${CLOUD ? '☁️ <b>Cloud saving is ON.</b> Progress, the word list and the Hall of Fame are stored in your Supabase database and shared across devices.' : '💾 <b>Cloud saving is OFF.</b> Progress is stored in this browser only. See README.md to connect Supabase.'}</div>
+    <div class="tabs">${[['students', '👩‍🎓 Students'], ['words', '📝 Word list'], ['settings', '⚙️ Settings']].map(([k, l]) => `<button class="btn small ${tTab === k ? 'on' : 'ghost'}" onclick="tTab='${k}';listCheck='';renderTeacher()">${l}</button>`).join('')}</div>
+    ${body}</div></div>`;
+}
+function checkList() {
+  const r = parseList($('#wl').value);
+  const sets = []; r.words.forEach(w => { if (!sets.includes(w.set)) sets.push(w.set); });
+  listCheck = `<div class="${r.warnings.length ? 'warn' : 'okbox'}"><b>${r.words.length} words found in ${sets.length} set(s).</b>${r.words.length < 40 ? ' ⚠️ Fewer than 40 words: Level 1 needs 100 different questions.' : ''}${r.warnings.length ? '<ul>' + r.warnings.map(w => `<li>${esc(w)}</li>`).join('') + '</ul>' : ' Everything looks good.'}</div>`;
+  $('#listCheck').innerHTML = listCheck;
+  return r;
+}
+async function saveList() {
+  const r = checkList();
+  if (r.words.length < 4) { alert('The list needs at least 4 words.'); return; }
+  if (r.words.length < 40 && !confirm('This list has fewer than 40 words, so students may run out of new questions in Level 1. Save anyway?')) return;
+  const txt = $('#wl').value, val = txt.trim() === STARTER.trim() ? null : txt;
+  if (CLOUD) { try { await tRpc('spk_teacher_save_settings', {p_word_text: val, p_inactive_sets: []}); } catch (e) { tFail(e); return; } }
+  S.settings.wordText = val; S.settings.inactiveSets = []; writeLocal(); loadWords();
+  listCheck = `<div class="okbox">✅ Saved! ${WORDS.length} words are now in the game${CLOUD ? ' for every student' : ''}.</div>`;
+  renderTeacher();
+}
+function loadCSV(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { $('#wl').value = csvToList(String(rd.result)); checkList(); };
+  rd.readAsText(f);
+}
+async function toggleSet(s, on) {
+  const off = new Set(S.settings.inactiveSets || []);
+  on ? off.delete(s) : off.add(s);
+  if (WORDS.filter(w => !off.has(w.set)).length < 4) { alert('Keep at least 4 words active.'); renderTeacher(); return; }
+  if (CLOUD) { try { await tRpc('spk_teacher_save_settings', {p_word_text: S.settings.wordText, p_inactive_sets: [...off]}); } catch (e) { tFail(e); renderTeacher(); return; } }
+  S.settings.inactiveSets = [...off]; writeLocal(); renderTeacher();
+}
+async function changePin() {
+  const v = ($('#newTPin').value || '').trim(), min = CLOUD ? 6 : 4;
+  if (v.length < min) { $('#pinSaved').textContent = `Use at least ${min} characters.`; return; }
+  if (CLOUD) { try { await tRpc('spk_teacher_set_pin', {p_new_pin: v}); teacherPin = v; } catch (e) { tFail(e); return; } }
+  else { S.settings.pin = v; writeLocal(); }
+  $('#pinSaved').textContent = '✅ PIN changed.'; $('#newTPin').value = '';
+}
+async function clearHof() {
+  if (!confirm('Clear the whole Hall of Fame? Students keep their progress and certificates.')) return;
+  if (CLOUD) { try { await tRpc('spk_teacher_clear_hof'); } catch (e) { tFail(e); return; } }
+  S.hof = []; writeLocal(); renderTeacher();
+}
+async function resetStudent(id) {
+  const p = getStudent(id);
+  if (!p || !confirm(`Reset ${p.name}'s progress back to Speck? Their word statistics will be cleared too.`)) return;
+  const np = newProfile(p.name, p.color); np.id = p.id;
+  try { await putStudent(np); S.hof = S.hof.filter(h => h.pid !== id); writeLocal(); } catch (e) { tFail(e); }
+  if (teacherOK) renderTeacher();
+}
+async function deleteStudent(id) {
+  const p = getStudent(id);
+  if (!p || !confirm(`Delete ${p.name}'s profile permanently? This cannot be undone.`)) return;
+  try {
+    if (CLOUD) { await tRpc('spk_teacher_delete_student', {p_id: id}); TSTUD = TSTUD.filter(x => x.id !== id); }
+    forgetPlayer(id);
+    S.hof = S.hof.filter(h => h.pid !== id); writeLocal();
+  } catch (e) { tFail(e); }
+  if (teacherOK) renderTeacher();
+}
+async function setStudentPin(id) {
+  const p = getStudent(id); if (!p) return;
+  const pin = prompt(`New 4-digit PIN for ${p.name}:`);
+  if (pin == null) return;
+  if (!/^\d{4}$/.test(pin.trim())) { alert('The PIN must be exactly 4 numbers.'); return; }
+  try { await tRpc('spk_teacher_set_student_pin', {p_id: id, p_new_pin: pin.trim()}); p._locked = false; alert(`Done! Tell ${p.name} their new PIN.`); } catch (e) { tFail(e); }
+  if (teacherOK) renderTeacher();
+}
+function rnd4() { return Math.floor(Math.random() * 4); }
+async function jumpTo(id, L) {
+  const p = getStudent(id); if (!p) return;
+  p.level = L; p.done = false; p.pending = null; p.lc = {}; p.tour = 0; delete p.hof;
+  while (L >= 2 && p.friends.length < 10) p.friends.push({color: FRIEND_COLORS[p.friends.length], name: ''});
+  if (L === 1) p.friends = [];
+  p.look.f = {}; p.look.a = {};
+  if (L >= 3) FEATURE_SLOTS.forEach(s => p.look.f[s.key] = rnd4());
+  if (L >= 4) ACC_SLOTS.forEach(s => p.look.a[s.key] = rnd4());
+  p.band = L >= 5 ? (p.band || {name: rand(BAND_NAMES), inst: rand(PLAYER_INSTRUMENTS), members: Array.from({length: 10}, () => rand(Object.keys(INSTRUMENTS)))}) : null;
+  if (L >= 6) p.tour = 5;
+  try { await putStudent(p); } catch (e) { tFail(e); if (CLOUD) TSTUD = null; }
+  if (teacherOK) renderTeacher();
+}
+function exportData() {
+  const data = CLOUD ? {exported: new Date().toISOString(), students: teacherStudents(), hallOfFame: S.hof, settings: {wordText: S.settings.wordText, inactiveSets: S.settings.inactiveSets}} : S;
+  const blob = new Blob([JSON.stringify(data, null, 1)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'specktacular-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function importData(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const d = JSON.parse(rd.result);
+      if (!d.profiles) throw 0;
+      if (!confirm('Replace ALL data on this device with this backup?')) return;
+      const def = defaultState(); d.settings = Object.assign(def.settings, d.settings || {}); d.hof = d.hof || []; d.sessions = {}; d.dirty = {};
+      S = d; writeLocal(); loadWords(); cur = freshCur(); renderTeacher();
+    } catch (e) { alert("That file doesn't look like a Specktacular backup."); }
+  };
+  rd.readAsText(f);
+}
+
+/* ---------- misc ---------- */
+function showModal(html, locked) { $('#modalBox').innerHTML = html; $('#modal').classList.remove('hidden'); $('#modal').dataset.locked = locked ? '1' : ''; }
+function closeModal() { $('#modal').classList.add('hidden'); $('#modalBox').innerHTML = ''; }
+function toggleMute() { S.settings.muted = !S.settings.muted; save(); const b = $('#muteBtn'); if (b) b.textContent = S.settings.muted ? '🔇' : '🔊'; if (!S.settings.muted) sfx.pick(); }
+
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !$('#modal').dataset.locked) closeModal(); });
+document.addEventListener('keydown', e => {
+  if (VIEW !== 'game' || !$('#modal').classList.contains('hidden') || document.querySelector('.concert')) return;
+  if (/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ''))) return;
+  if (cur.q && !cur.answered && /^[1-4]$/.test(e.key)) { const i = +e.key - 1; if (cur.q.options[i]) answer(i); }
+  else if (cur.q && cur.answered && e.key === 'Enter' && e.target.id !== 'nextBtn') { e.preventDefault(); next(); }
+});
+
+/* ---------- start ---------- */
+loadWords();
+S.current = null;
+render();
+if (CLOUD) {
+  // Fetch the teacher's word list, then upload anything saved while offline.
+  rpc('spk_get_settings').then(s => {
+    const wt = s.word_text || null, ins = s.inactive_sets || [];
+    const changed = wt !== (S.settings.wordText || null) || JSON.stringify(ins) !== JSON.stringify(S.settings.inactiveSets || []);
+    S.settings.wordText = wt; S.settings.inactiveSets = ins; writeLocal();
+    if (changed) { loadWords(); if (VIEW === 'home') renderHome(); }
+  }).catch(() => {});
+  schedulePush(1500);
+}
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
